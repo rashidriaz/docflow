@@ -8,18 +8,33 @@ $tesseractDir = Join-Path $PSScriptRoot "vendor\tesseract"
 $tesseractExe = Join-Path $tesseractDir "tesseract.exe"
 
 if (-not (Test-Path $tesseractExe)) {
-    Write-Host "Downloading Tesseract portable (~45 MB)..." -ForegroundColor Cyan
-    New-Item -ItemType Directory -Force -Path $tesseractDir | Out-Null
-    $installer = Join-Path $PSScriptRoot "vendor\tesseract-setup.exe"
-    # UB-Mannheim Tesseract 5.x Windows 64-bit installer
-    $url = "https://github.com/UB-Mannheim/tesseract/releases/download/v5.3.3.20231005/tesseract-ocr-w64-setup-5.3.3.20231005.exe"
-    Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
-    # Silent install to vendor\tesseract — /D must be absolute path
-    Start-Process -FilePath $installer -ArgumentList "/S", "/D=$tesseractDir" -Wait
-    Remove-Item $installer
-    Write-Host "Tesseract installed to $tesseractDir" -ForegroundColor Green
+    $systemInstall = "C:\Program Files\Tesseract-OCR"
+    if (Test-Path "$systemInstall\tesseract.exe") {
+        Write-Host "Copying Tesseract from system install..." -ForegroundColor Cyan
+        New-Item -ItemType Directory -Force -Path $tesseractDir | Out-Null
+        Copy-Item -Path "$systemInstall\*" -Destination $tesseractDir -Recurse -Force
+        # Remove training tools to reduce bundle size
+        @("text2image","lstmtraining","lstmeval","set_unicharset_properties","mftraining",
+          "shapeclustering","classifier_tester","cntraining","unicharset_extractor",
+          "combine_lang_model","ambiguous_words","combine_tessdata","dawg2wordlist",
+          "merge_unicharsets","wordlist2dawg") | ForEach-Object {
+            Remove-Item "$tesseractDir\$_.exe" -Force -ErrorAction SilentlyContinue
+        }
+    } else {
+        Write-Host "Installing Tesseract via winget..." -ForegroundColor Cyan
+        winget install UB-Mannheim.TesseractOCR --silent --accept-package-agreements --accept-source-agreements
+        if (Test-Path "$systemInstall\tesseract.exe") {
+            New-Item -ItemType Directory -Force -Path $tesseractDir | Out-Null
+            Copy-Item -Path "$systemInstall\*" -Destination $tesseractDir -Recurse -Force
+        } else {
+            Write-Error "Tesseract install failed. Install manually to $systemInstall and re-run."
+            exit 1
+        }
+    }
+    $sizeMB = [math]::Round((Get-ChildItem $tesseractDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 0)
+    Write-Host "Tesseract ready ($sizeMB MB)" -ForegroundColor Green
 } else {
-    Write-Host "Tesseract already present at $tesseractExe" -ForegroundColor Gray
+    Write-Host "Tesseract already present." -ForegroundColor Gray
 }
 
 # ── Python deps ───────────────────────────────────────────────────────────────
