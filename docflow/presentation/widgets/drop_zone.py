@@ -8,7 +8,9 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
+    QWidget,
 )
 
 
@@ -19,45 +21,85 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setObjectName("drop_zone")
         self.setAcceptDrops(True)
-        self.setMinimumHeight(110)
-        self.setMaximumHeight(130)
         self._setup_ui()
+        self._set_compact(False)
 
     def _setup_ui(self) -> None:
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setSpacing(6)
-        layout.setContentsMargins(20, 16, 20, 16)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
 
-        icon = QLabel("📁")
-        icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon.setStyleSheet("font-size: 28px; background: transparent;")
+        # ── Full mode ─────────────────────────────────────────────
+        self._full_widget = QWidget()
+        self._full_widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        full_layout = QVBoxLayout(self._full_widget)
+        full_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        full_layout.setSpacing(6)
+        full_layout.setContentsMargins(20, 16, 20, 16)
+
+        self._icon = QLabel("📁")
+        self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._icon.setStyleSheet("font-size: 28px; background: transparent;")
 
         hint = QLabel("Drop a folder here, or click Browse")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint.setObjectName("muted")
 
-        row = QHBoxLayout()
-        row.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        row.setSpacing(8)
+        browse_row = QHBoxLayout()
+        browse_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        browse_row.setSpacing(8)
+        browse_btn = QPushButton("Browse Folder")
+        browse_btn.setFixedWidth(130)
+        browse_btn.clicked.connect(self._on_browse)
+        browse_row.addWidget(browse_btn)
+
+        full_layout.addWidget(self._icon)
+        full_layout.addWidget(hint)
+        full_layout.addLayout(browse_row)
+
+        # ── Compact mode ──────────────────────────────────────────
+        self._compact_widget = QWidget()
+        compact_layout = QHBoxLayout(self._compact_widget)
+        compact_layout.setContentsMargins(16, 0, 12, 0)
+        compact_layout.setSpacing(8)
+
+        folder_icon = QLabel("📁")
+        folder_icon.setStyleSheet("font-size: 16px; background: transparent;")
+        folder_icon.setFixedWidth(22)
 
         self._path_label = QLabel("")
         self._path_label.setObjectName("muted")
         self._path_label.setStyleSheet("font-size: 12px; background: transparent;")
+        self._path_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
-        browse_btn = QPushButton("Browse Folder")
-        browse_btn.setFixedWidth(130)
-        browse_btn.clicked.connect(self._on_browse)
+        change_btn = QPushButton("Change")
+        change_btn.setObjectName("ghost")
+        change_btn.setFixedHeight(28)
+        change_btn.clicked.connect(self._on_browse)
 
-        row.addWidget(self._path_label)
-        row.addWidget(browse_btn)
+        compact_layout.addWidget(folder_icon)
+        compact_layout.addWidget(self._path_label)
+        compact_layout.addWidget(change_btn)
 
-        layout.addWidget(icon)
-        layout.addWidget(hint)
-        layout.addLayout(row)
+        outer.addWidget(self._full_widget)
+        outer.addWidget(self._compact_widget)
 
     def set_current_path(self, path: str) -> None:
         self._path_label.setText(path)
+        self._set_compact(bool(path))
+
+    def _set_compact(self, compact: bool) -> None:
+        self._full_widget.setVisible(not compact)
+        self._compact_widget.setVisible(compact)
+        if compact:
+            self.setMinimumHeight(44)
+            self.setMaximumHeight(44)
+            self.setProperty("compact", True)
+        else:
+            self.setMinimumHeight(110)
+            self.setMaximumHeight(130)
+            self.setProperty("compact", False)
+        self.style().polish(self)
 
     def _on_browse(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Select Folder")

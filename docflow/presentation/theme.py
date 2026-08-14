@@ -193,7 +193,6 @@ def build_stylesheet(t: ColorTokens) -> str:
         border: none;
         border-radius: 4px;
         max-height: 8px;
-        font-size: 0px;
     }}
     QProgressBar::chunk {{
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -235,6 +234,14 @@ def build_stylesheet(t: ColorTokens) -> str:
     QFrame#drop_zone[drag_hover="true"] {{
         border-color: {t.accent};
         background-color: {t.surface_hover};
+    }}
+    QFrame#drop_zone[compact="true"] {{
+        border: none;
+        border-bottom: 1px solid {t.border};
+        border-radius: 0px;
+        background-color: transparent;
+        min-height: 0px;
+        max-height: none;
     }}
 
     /* ── File list item ── */

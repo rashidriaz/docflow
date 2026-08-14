@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -20,11 +21,13 @@ from docflow.presentation.view_models.file_vm import FileViewModel
 from docflow.presentation.widgets.status_badge import StatusBadge
 
 _STAGGER_MS = 25
-_STAGGER_CAP = 20   # Max items that get stagger delay; rest appear instantly
+_STAGGER_CAP = 20
 
 
 class FileItemWidget(QWidget):
-    selection_changed = pyqtSignal(str, bool)   # path, selected
+    selection_changed = pyqtSignal(str, bool)
+    remove_requested = pyqtSignal(str)
+    open_requested = pyqtSignal(str)   # path to open (source or output .md)
 
     def __init__(self, vm: FileViewModel, dark: bool = True, parent=None) -> None:
         super().__init__(parent)
@@ -32,12 +35,13 @@ class FileItemWidget(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self._vm = vm
         self._dark = dark
+        self._output_path: str = ""
         self._setup_ui()
 
     def _setup_ui(self) -> None:
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 16, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
 
         self._checkbox = QCheckBox()
         self._checkbox.setChecked(self._vm.selected)
@@ -53,7 +57,7 @@ class FileItemWidget(QWidget):
 
         self._size_label = QLabel(self._vm.size_display)
         self._size_label.setObjectName("muted")
-        self._size_label.setFixedWidth(64)
+        self._size_label.setFixedWidth(60)
         self._size_label.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
@@ -61,23 +65,50 @@ class FileItemWidget(QWidget):
 
         self._ext_label = QLabel(self._vm.extension_display)
         self._ext_label.setObjectName("muted")
-        self._ext_label.setFixedWidth(46)
+        self._ext_label.setFixedWidth(42)
         self._ext_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._ext_label.setStyleSheet("background: transparent; font-size: 12px;")
 
         self._badge = StatusBadge(self._vm.status, self._dark)
+
+        self._open_btn = QPushButton("Open")
+        self._open_btn.setObjectName("ghost")
+        self._open_btn.setFixedWidth(52)
+        self._open_btn.setFixedHeight(26)
+        self._open_btn.setToolTip("Open source file")
+        self._open_btn.clicked.connect(self._on_open)
+
+        self._remove_btn = QPushButton("✕")
+        self._remove_btn.setObjectName("ghost")
+        self._remove_btn.setFixedWidth(28)
+        self._remove_btn.setFixedHeight(26)
+        self._remove_btn.setToolTip("Remove from list")
+        self._remove_btn.clicked.connect(lambda: self.remove_requested.emit(self._vm.path))
 
         layout.addWidget(self._checkbox)
         layout.addWidget(self._name_label)
         layout.addWidget(self._size_label)
         layout.addWidget(self._ext_label)
         layout.addWidget(self._badge)
+        layout.addWidget(self._open_btn)
+        layout.addWidget(self._remove_btn)
         self.setFixedHeight(50)
 
-    def update_status(self, status: str, error: str = "") -> None:
+    def _on_open(self) -> None:
+        path = self._output_path if self._output_path else self._vm.path
+        self.open_requested.emit(path)
+
+    def update_status(self, status: str, output_path: str = "", error: str = "") -> None:
         self._vm.status = status
         self._vm.error_message = error
         self._badge.set_status(status)
+        if status == "done" and output_path:
+            self._output_path = output_path
+            self._open_btn.setText("Open MD")
+            self._open_btn.setToolTip("Open converted Markdown file")
+            self._open_btn.setEnabled(True)
+        elif status == "error":
+            self._open_btn.setEnabled(False)
         if error:
             self._name_label.setToolTip(error)
 
@@ -89,6 +120,7 @@ class FileItemWidget(QWidget):
 
     def set_enabled_interactive(self, enabled: bool) -> None:
         self._checkbox.setEnabled(enabled)
+        self._remove_btn.setEnabled(enabled)
 
     def update_theme(self, dark: bool) -> None:
         self._dark = dark
@@ -101,6 +133,8 @@ class FileItemWidget(QWidget):
 
 class FileListWidget(QScrollArea):
     selection_changed = pyqtSignal(str, bool)
+    remove_requested = pyqtSignal(str)
+    open_requested = pyqtSignal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -126,11 +160,19 @@ class FileListWidget(QScrollArea):
         for i, vm in enumerate(vms):
             item = FileItemWidget(vm, self._dark)
             item.selection_changed.connect(self.selection_changed)
+            item.remove_requested.connect(self._on_remove)
+            item.open_requested.connect(self.open_requested)
             self._items[vm.path] = item
-
-            # Insert before the stretch at the end
             self._layout.insertWidget(self._layout.count() - 1, item)
             self._animate_in(item, min(i, _STAGGER_CAP) * _STAGGER_MS)
+
+    def _on_remove(self, path: str) -> None:
+        if path not in self._items:
+            return
+        item = self._items.pop(path)
+        self._layout.removeWidget(item)
+        item.deleteLater()
+        self.remove_requested.emit(path)
 
     def clear(self) -> None:
         for anim in self._animations:
@@ -141,9 +183,11 @@ class FileListWidget(QScrollArea):
             item.deleteLater()
         self._items.clear()
 
-    def update_file_status(self, path: str, status: str, error: str = "") -> None:
+    def update_file_status(
+        self, path: str, status: str, output_path: str = "", error: str = ""
+    ) -> None:
         if path in self._items:
-            self._items[path].update_status(status, error)
+            self._items[path].update_status(status, output_path, error)
 
     def select_all(self) -> None:
         for item in self._items.values():
@@ -195,7 +239,9 @@ class FileListWidget(QScrollArea):
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
             anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-            anim.finished.connect(lambda: self._animations.remove(anim) if anim in self._animations else None)
+            anim.finished.connect(
+                lambda: self._animations.remove(anim) if anim in self._animations else None
+            )
             self._animations.append(anim)
             anim.start()
 

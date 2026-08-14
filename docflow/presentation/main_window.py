@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Callable
 
 from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -31,6 +32,8 @@ from docflow.presentation.widgets.file_list_widget import FileListWidget
 from docflow.presentation.widgets.progress_panel import ProgressPanel
 from docflow.presentation.worker import ConversionWorker
 
+_LOGO_PATH = Path(__file__).parent.parent.parent / "resources" / "logo.svg"
+
 
 class MainWindow(QMainWindow):
     def __init__(
@@ -56,8 +59,10 @@ class MainWindow(QMainWindow):
 
     def _setup_window(self) -> None:
         self.setWindowTitle("DocFlow")
-        self.setMinimumSize(860, 580)
-        self.resize(980, 680)
+        self.setMinimumSize(860, 600)
+        self.resize(1020, 700)
+        if _LOGO_PATH.exists():
+            self.setWindowIcon(QIcon(str(_LOGO_PATH)))
 
     # ── UI construction ───────────────────────────────────────────────────────
 
@@ -69,8 +74,8 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(0)
 
         root_layout.addWidget(self._build_header())
+        root_layout.addWidget(self._build_output_bar())   # ← top, not bottom
         root_layout.addWidget(self._build_content(), stretch=1)
-        root_layout.addWidget(self._build_output_bar())
         root_layout.addWidget(self._build_action_bar())
 
     def _build_header(self) -> QFrame:
@@ -78,12 +83,19 @@ class MainWindow(QMainWindow):
         frame.setObjectName("header")
         frame.setFixedHeight(54)
         layout = QHBoxLayout(frame)
-        layout.setContentsMargins(20, 0, 16, 0)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(10)
 
-        logo = QLabel("DocFlow")
-        logo.setObjectName("title")
+        # Logo icon
+        if _LOGO_PATH.exists():
+            logo_icon = QLabel()
+            logo_icon.setPixmap(QIcon(str(_LOGO_PATH)).pixmap(26, 26))
+            logo_icon.setStyleSheet("background: transparent;")
+            layout.addWidget(logo_icon)
 
-        layout.addWidget(logo)
+        logo_text = QLabel("DocFlow")
+        logo_text.setObjectName("title")
+        layout.addWidget(logo_text)
         layout.addStretch()
 
         self._theme_btn = QPushButton("☀" if self._vm.settings.theme == "dark" else "🌙")
@@ -100,11 +112,48 @@ class MainWindow(QMainWindow):
         layout.addWidget(settings_btn)
         return frame
 
+    def _build_output_bar(self) -> QFrame:
+        """Output folder row — sits at the top, always visible."""
+        frame = QFrame()
+        frame.setObjectName("output_bar")
+        frame.setFixedHeight(42)
+        layout = QHBoxLayout(frame)
+        layout.setContentsMargins(18, 0, 14, 0)
+        layout.setSpacing(8)
+
+        icon = QLabel("📂")
+        icon.setStyleSheet("font-size: 14px; background: transparent;")
+        icon.setFixedWidth(20)
+
+        self._output_label = QLabel(
+            self._vm.settings.output_dir or "No output folder — click Change to set one"
+        )
+        self._output_label.setObjectName("muted")
+        self._output_label.setStyleSheet("font-size: 12px; background: transparent;")
+        self._output_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+
+        change_btn = QPushButton("Change")
+        change_btn.setObjectName("ghost")
+        change_btn.setFixedHeight(26)
+        change_btn.clicked.connect(self._on_change_output_dir)
+
+        self._open_output_btn = QPushButton("Open Folder")
+        self._open_output_btn.setObjectName("ghost")
+        self._open_output_btn.setFixedHeight(26)
+        self._open_output_btn.setEnabled(bool(self._vm.settings.output_dir))
+        self._open_output_btn.clicked.connect(self._on_open_output)
+
+        layout.addWidget(icon)
+        layout.addWidget(self._output_label)
+        layout.addWidget(change_btn)
+        layout.addWidget(self._open_output_btn)
+        return frame
+
     def _build_content(self) -> QWidget:
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        layout.setContentsMargins(20, 16, 20, 8)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 12, 16, 8)
+        layout.setSpacing(8)
 
         self._drop_zone = DropZone()
         self._drop_zone.folder_selected.connect(self._on_folder_selected)
@@ -116,6 +165,8 @@ class MainWindow(QMainWindow):
 
         self._file_list = FileListWidget()
         self._file_list.selection_changed.connect(self._on_selection_changed)
+        self._file_list.remove_requested.connect(self._on_file_removed)
+        self._file_list.open_requested.connect(self._on_open_file)
         layout.addWidget(self._file_list, stretch=1)
 
         return widget
@@ -135,13 +186,13 @@ class MainWindow(QMainWindow):
         select_all.setFixedHeight(26)
         select_all.clicked.connect(self._on_select_all)
 
+        sep = QLabel("|")
+        sep.setObjectName("muted")
+
         deselect = QPushButton("None")
         deselect.setObjectName("ghost")
         deselect.setFixedHeight(26)
         deselect.clicked.connect(self._on_deselect_all)
-
-        sep = QLabel("|")
-        sep.setObjectName("muted")
 
         self._filter_input = QLineEdit()
         self._filter_input.setPlaceholderText("Filter files...")
@@ -157,45 +208,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._filter_input)
         return widget
 
-    def _build_output_bar(self) -> QFrame:
-        frame = QFrame()
-        frame.setObjectName("output_bar")
-        frame.setFixedHeight(46)
-        layout = QHBoxLayout(frame)
-        layout.setContentsMargins(20, 0, 16, 0)
-        layout.setSpacing(10)
-
-        icon = QLabel("📂")
-        icon.setStyleSheet("font-size: 15px; background: transparent;")
-
-        self._output_label = QLabel(self._vm.settings.output_dir or "No output folder set")
-        self._output_label.setObjectName("muted")
-        self._output_label.setStyleSheet("font-size: 12px; background: transparent;")
-        self._output_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-
-        change_btn = QPushButton("Change")
-        change_btn.setObjectName("ghost")
-        change_btn.setFixedHeight(28)
-        change_btn.clicked.connect(self._on_change_output_dir)
-
-        self._open_output_btn = QPushButton("Open Folder")
-        self._open_output_btn.setObjectName("ghost")
-        self._open_output_btn.setFixedHeight(28)
-        self._open_output_btn.setEnabled(bool(self._vm.settings.output_dir))
-        self._open_output_btn.clicked.connect(self._on_open_output)
-
-        layout.addWidget(icon)
-        layout.addWidget(self._output_label)
-        layout.addWidget(change_btn)
-        layout.addWidget(self._open_output_btn)
-        return frame
-
     def _build_action_bar(self) -> QFrame:
         frame = QFrame()
         frame.setObjectName("action_bar")
         frame.setFixedHeight(62)
         layout = QHBoxLayout(frame)
-        layout.setContentsMargins(20, 8, 20, 8)
+        layout.setContentsMargins(18, 8, 18, 8)
         layout.setSpacing(16)
 
         self._progress = ProgressPanel()
@@ -248,6 +266,15 @@ class MainWindow(QMainWindow):
         self._file_list.populate(self._vm.files)
         self._update_count_label()
         self._update_convert_btn()
+
+    def _on_file_removed(self, path: str) -> None:
+        self._vm.files = [f for f in self._vm.files if f.path != path]
+        self._update_count_label()
+        self._update_convert_btn()
+
+    def _on_open_file(self, path: str) -> None:
+        if os.path.exists(path):
+            os.startfile(path)
 
     def _on_selection_changed(self, path: str, selected: bool) -> None:
         for f in self._vm.files:
@@ -319,7 +346,12 @@ class MainWindow(QMainWindow):
 
     def _on_file_done(self, result: ConversionResultDTO) -> None:
         status = "done" if result.success else "error"
-        self._file_list.update_file_status(result.source_path, status, result.error_message)
+        self._file_list.update_file_status(
+            result.source_path,
+            status,
+            output_path=result.output_path if result.success else "",
+            error=result.error_message,
+        )
 
     def _on_progress(self, p: ConversionProgressDTO) -> None:
         self._vm.completed = p.completed

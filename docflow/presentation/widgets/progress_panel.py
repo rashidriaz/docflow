@@ -18,7 +18,7 @@ class ProgressPanel(QWidget):
         self._bar.setRange(0, 100)
         self._bar.setValue(0)
         self._bar.setTextVisible(False)
-        self._bar.setFixedHeight(6)
+        self._bar.setMaximumHeight(8)
 
         info_row = QHBoxLayout()
         self._count_label = QLabel("")
