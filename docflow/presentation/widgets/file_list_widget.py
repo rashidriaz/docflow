@@ -105,7 +105,7 @@ class FileItemWidget(QWidget):
         if status == "done" and output_path:
             self._output_path = output_path
             self._open_btn.setText("Open MD")
-            self._open_btn.setToolTip("Open converted Markdown file")
+            self._open_btn.setToolTip(f"Open: {output_path}")
             self._open_btn.setEnabled(True)
         elif status == "error":
             self._open_btn.setEnabled(False)

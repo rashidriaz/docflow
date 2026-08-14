@@ -1,7 +1,10 @@
 """Composition root — wires all layers and launches the application."""
 import sys
+from pathlib import Path
 from typing import Callable
 
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QBrush, QColor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QApplication
 
 from docflow.features.conversion.use_case import ConvertDocumentsUseCase
@@ -34,6 +37,32 @@ def _build_convert_factory(
     return factory
 
 
+def _build_app_icon() -> QIcon:
+    """Programmatic icon — renders reliably on Windows taskbar without SVG plugin."""
+    svg = Path(__file__).parent / "resources" / "logo.svg"
+    if svg.exists():
+        icon = QIcon(str(svg))
+        if not icon.isNull():
+            # verify it rendered to something non-empty at 32×32
+            if not icon.pixmap(32, 32).isNull():
+                return icon
+
+    # Fallback: draw "DF" rounded-rect in accent colour
+    px = QPixmap(64, 64)
+    px.fill(Qt.GlobalColor.transparent)
+    p = QPainter(px)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setBrush(QBrush(QColor("#6079F8")))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.drawRoundedRect(0, 0, 64, 64, 14, 14)
+    p.setPen(QColor("#FFFFFF"))
+    f = QFont("Segoe UI", 22, QFont.Weight.Bold)
+    p.setFont(f)
+    p.drawText(px.rect(), Qt.AlignmentFlag.AlignCenter, "DF")
+    p.end()
+    return QIcon(px)
+
+
 def main() -> None:
     settings_repo = JsonSettingsAdapter()
     load_settings = LoadSettingsUseCase(settings_repo)
@@ -47,6 +76,7 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("DocFlow")
+    app.setWindowIcon(_build_app_icon())
 
     window = DocFlowApp.create_window(
         scan_use_case=ScanFolderUseCase(),

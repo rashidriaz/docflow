@@ -275,6 +275,8 @@ class MainWindow(QMainWindow):
     def _on_open_file(self, path: str) -> None:
         if os.path.exists(path):
             os.startfile(path)
+        elif self._vm.settings.output_dir and os.path.isdir(self._vm.settings.output_dir):
+            os.startfile(self._vm.settings.output_dir)
 
     def _on_selection_changed(self, path: str, selected: bool) -> None:
         for f in self._vm.files:

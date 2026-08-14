@@ -218,7 +218,7 @@ def build_stylesheet(t: ColorTokens) -> str:
     }}
     QFrame#output_bar {{
         background-color: {t.surface};
-        border-top: 1.5px solid {t.border};
+        border-bottom: 1px solid {t.border};
     }}
     QFrame#action_bar {{
         background-color: {t.surface};

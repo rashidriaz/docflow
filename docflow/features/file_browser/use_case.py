@@ -4,8 +4,7 @@ from docflow.features.file_browser.dtos import FolderScanResultDTO, ScannedFileD
 
 SUPPORTED_EXTENSIONS: frozenset[str] = frozenset({
     ".pdf", ".docx", ".pptx", ".xlsx", ".xls",
-    ".html", ".htm", ".csv", ".json", ".xml", ".zip",
-    ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".wav", ".mp3",
+    ".html", ".htm", ".csv", ".json", ".xml",
 })
 
 
