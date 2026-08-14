@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 class DropZone(QFrame):
     folder_selected = pyqtSignal(str)
+    files_selected = pyqtSignal(list)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -31,7 +32,6 @@ class DropZone(QFrame):
 
         # ── Full mode ─────────────────────────────────────────────
         self._full_widget = QWidget()
-        self._full_widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
         full_layout = QVBoxLayout(self._full_widget)
         full_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         full_layout.setSpacing(6)
@@ -41,21 +41,28 @@ class DropZone(QFrame):
         self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._icon.setStyleSheet("font-size: 28px; background: transparent;")
 
-        hint = QLabel("Drop a folder here, or click Browse")
+        hint = QLabel("Drop files or a folder here, or use the buttons below")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint.setObjectName("muted")
 
-        browse_row = QHBoxLayout()
-        browse_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        browse_row.setSpacing(8)
-        browse_btn = QPushButton("Browse Folder")
-        browse_btn.setFixedWidth(130)
-        browse_btn.clicked.connect(self._on_browse)
-        browse_row.addWidget(browse_btn)
+        btn_row = QHBoxLayout()
+        btn_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        btn_row.setSpacing(8)
+
+        browse_folder_btn = QPushButton("Browse Folder")
+        browse_folder_btn.setFixedWidth(130)
+        browse_folder_btn.clicked.connect(self._on_browse_folder)
+
+        browse_files_btn = QPushButton("Add Files…")
+        browse_files_btn.setFixedWidth(110)
+        browse_files_btn.clicked.connect(self._on_browse_files)
+
+        btn_row.addWidget(browse_folder_btn)
+        btn_row.addWidget(browse_files_btn)
 
         full_layout.addWidget(self._icon)
         full_layout.addWidget(hint)
-        full_layout.addLayout(browse_row)
+        full_layout.addLayout(btn_row)
 
         # ── Compact mode ──────────────────────────────────────────
         self._compact_widget = QWidget()
@@ -72,13 +79,19 @@ class DropZone(QFrame):
         self._path_label.setStyleSheet("font-size: 12px; background: transparent;")
         self._path_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
+        add_files_btn = QPushButton("Add Files")
+        add_files_btn.setObjectName("ghost")
+        add_files_btn.setFixedHeight(28)
+        add_files_btn.clicked.connect(self._on_browse_files)
+
         change_btn = QPushButton("Change")
         change_btn.setObjectName("ghost")
         change_btn.setFixedHeight(28)
-        change_btn.clicked.connect(self._on_browse)
+        change_btn.clicked.connect(self._on_browse_folder)
 
         compact_layout.addWidget(folder_icon)
         compact_layout.addWidget(self._path_label)
+        compact_layout.addWidget(add_files_btn)
         compact_layout.addWidget(change_btn)
 
         outer.addWidget(self._full_widget)
@@ -101,10 +114,22 @@ class DropZone(QFrame):
             self.setProperty("compact", False)
         self.style().polish(self)
 
-    def _on_browse(self) -> None:
+    def _on_browse_folder(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Select Folder")
         if path:
             self.folder_selected.emit(path)
+
+    def _on_browse_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Select Files",
+            "",
+            "Documents (*.pdf *.docx *.doc *.pptx *.ppt *.xlsx *.xls *.odt *.odp *.ods "
+            "*.html *.htm *.txt *.rtf *.csv *.json *.xml *.epub *.zip "
+            "*.jpg *.jpeg *.png *.bmp *.tiff *.tif *.gif);;All Files (*)",
+        )
+        if paths:
+            self.files_selected.emit(paths)
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls():
@@ -117,10 +142,15 @@ class DropZone(QFrame):
     def dropEvent(self, event: QDropEvent) -> None:
         self._set_drag_hover(False)
         urls = event.mimeData().urls()
-        if urls:
-            path = urls[0].toLocalFile()
-            if os.path.isdir(path):
-                self.folder_selected.emit(path)
+        if not urls:
+            return
+        paths = [u.toLocalFile() for u in urls]
+        dirs = [p for p in paths if os.path.isdir(p)]
+        files = [p for p in paths if os.path.isfile(p)]
+        if dirs:
+            self.folder_selected.emit(dirs[0])
+        if files:
+            self.files_selected.emit(files)
 
     def _set_drag_hover(self, active: bool) -> None:
         self.setProperty("drag_hover", active)

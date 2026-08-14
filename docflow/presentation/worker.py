@@ -24,11 +24,16 @@ class ConversionWorker(QThread):
         super().__init__(parent)
         self._use_case = use_case
         self._request = request
+        self._cancel_requested = False
+
+    def cancel(self) -> None:
+        self._cancel_requested = True
 
     def run(self) -> None:
         results = self._use_case.execute(
             self._request,
             on_file_done=self.file_done.emit,
             on_progress=self.progress.emit,
+            should_stop=lambda: self._cancel_requested,
         )
         self.finished_all.emit(results)

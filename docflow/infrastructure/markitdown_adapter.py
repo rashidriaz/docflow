@@ -44,7 +44,7 @@ class MarkItDownAdapter:
             try:
                 b64 = match.group(1).split(";base64,", 1)[1]
                 img = Image.open(io.BytesIO(base64.b64decode(b64)))
-                return pytesseract.image_to_string(img, lang=self._ocr_language).strip()
+                return pytesseract.image_to_string(img, lang=self._ocr_language, timeout=30).strip()
             except Exception:
                 return ""
 

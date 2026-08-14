@@ -37,21 +37,38 @@ class ProgressPanel(QWidget):
         layout.addLayout(info_row)
 
     def update(self, completed: int, total: int, current_file: str) -> None:
+        if self._bar.maximum() == 0:   # switch from indeterminate to determinate
+            self._bar.setRange(0, 100)
         pct = int(completed / total * 100) if total else 0
         self._animate_bar(pct)
         self._count_label.setText(f"{completed} / {total} files")
         self._file_label.setText(current_file)
 
+    def start(self, total: int) -> None:
+        """Show indeterminate state at the very beginning of a batch."""
+        self._bar.setRange(0, 0)   # indeterminate / marquee
+        self._count_label.setObjectName("muted")
+        self._count_label.setText(f"0 / {total} files")
+        self._file_label.setText("Starting…")
+
     def reset(self) -> None:
         if self._anim:
             self._anim.stop()
+        self._bar.setRange(0, 100)
         self._bar.setValue(0)
+        self._count_label.setObjectName("muted")
         self._count_label.setText("")
         self._file_label.setText("")
 
-    def finish(self, succeeded: int, total: int) -> None:
+    def finish(self, succeeded: int, total: int, failed: int = 0) -> None:
         self._animate_bar(100)
-        self._count_label.setText(f"{succeeded} / {total} completed")
+        if failed > 0:
+            self._count_label.setObjectName("error")
+            self._count_label.setText(f"{succeeded} done · {failed} failed")
+        else:
+            self._count_label.setObjectName("success")
+            self._count_label.setText(f"{succeeded} / {total} completed")
+        self._count_label.style().polish(self._count_label)
         self._file_label.setText("")
 
     def _animate_bar(self, target: int) -> None:

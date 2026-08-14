@@ -2,9 +2,10 @@ import os
 from pathlib import Path
 from typing import Callable
 
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import QByteArray, Qt, QTimer
+from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -24,7 +25,7 @@ from docflow.features.settings.dtos import SettingsDTO
 from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettingsUseCase
 from docflow.presentation.dialogs.settings_dialog import SettingsDialog
 from docflow.presentation.dialogs.welcome_dialog import WelcomeDialog
-from docflow.presentation.theme import DARK, LIGHT, build_stylesheet
+from docflow.presentation.theme import DARK, LIGHT, ColorTokens, apply_titlebar_theme, build_stylesheet, get_tokens
 from docflow.presentation.view_models.file_vm import FileViewModel, from_scanned_file
 from docflow.presentation.view_models.main_vm import MainViewModel
 from docflow.presentation.widgets.drop_zone import DropZone
@@ -52,6 +53,7 @@ class MainWindow(QMainWindow):
         self._vm = MainViewModel(settings=self._load_settings.execute())
         self._setup_window()
         self._setup_ui()
+        self._setup_shortcuts()
         self._apply_theme()
         QTimer.singleShot(0, self._check_first_run)
 
@@ -59,10 +61,29 @@ class MainWindow(QMainWindow):
 
     def _setup_window(self) -> None:
         self.setWindowTitle("DocFlow")
-        self.setMinimumSize(860, 600)
+        self.setMinimumSize(640, 480)
         self.resize(1020, 700)
         if _LOGO_PATH.exists():
             self.setWindowIcon(QIcon(str(_LOGO_PATH)))
+        geo = self._vm.settings.window_geometry
+        if geo:
+            self.restoreGeometry(QByteArray.fromBase64(geo.encode()))
+            self._clamp_to_screen()
+
+    def _clamp_to_screen(self) -> None:
+        screen = QApplication.primaryScreen().availableGeometry()
+        geo = self.frameGeometry()
+        geo.moveRight(min(geo.right(), screen.right()))
+        geo.moveBottom(min(geo.bottom(), screen.bottom()))
+        geo.moveLeft(max(geo.left(), screen.left()))
+        geo.moveTop(max(geo.top(), screen.top()))
+        self.move(geo.topLeft())
+
+    def _setup_shortcuts(self) -> None:
+        QShortcut(QKeySequence("Ctrl+A"), self).activated.connect(self._on_select_all)
+        QShortcut(QKeySequence("Delete"), self).activated.connect(self._on_delete_selected)
+        QShortcut(QKeySequence("Return"), self).activated.connect(self._on_convert)
+        QShortcut(QKeySequence("Escape"), self).activated.connect(self._on_deselect_all)
 
     # ── UI construction ───────────────────────────────────────────────────────
 
@@ -151,12 +172,14 @@ class MainWindow(QMainWindow):
 
     def _build_content(self) -> QWidget:
         widget = QWidget()
+        widget.setObjectName("content_area")
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(16, 12, 16, 8)
         layout.setSpacing(8)
 
         self._drop_zone = DropZone()
         self._drop_zone.folder_selected.connect(self._on_folder_selected)
+        self._drop_zone.files_selected.connect(self._on_files_added)
         if self._vm.folder_path:
             self._drop_zone.set_current_path(self._vm.folder_path)
 
@@ -167,14 +190,17 @@ class MainWindow(QMainWindow):
         self._file_list.selection_changed.connect(self._on_selection_changed)
         self._file_list.remove_requested.connect(self._on_file_removed)
         self._file_list.open_requested.connect(self._on_open_file)
+        self._file_list.convert_requested.connect(self._on_convert_single)
         layout.addWidget(self._file_list, stretch=1)
 
         return widget
 
-    def _build_file_list_header(self) -> QWidget:
-        widget = QWidget()
+    def _build_file_list_header(self) -> QFrame:
+        widget = QFrame()
+        widget.setObjectName("filter_bar")
+        widget.setFixedHeight(50)
         layout = QHBoxLayout(widget)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(8)
 
         self._count_label = QLabel("No folder selected")
@@ -197,7 +223,7 @@ class MainWindow(QMainWindow):
         self._filter_input = QLineEdit()
         self._filter_input.setPlaceholderText("Filter files...")
         self._filter_input.setFixedWidth(180)
-        self._filter_input.setFixedHeight(28)
+        self._filter_input.setFixedHeight(34)
         self._filter_input.textChanged.connect(self._on_filter_changed)
 
         layout.addWidget(self._count_label)
@@ -219,12 +245,18 @@ class MainWindow(QMainWindow):
         self._progress = ProgressPanel()
         self._progress.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
+        self._cancel_btn = QPushButton("Cancel")
+        self._cancel_btn.setObjectName("ghost")
+        self._cancel_btn.setVisible(False)
+        self._cancel_btn.clicked.connect(self._on_cancel)
+
         self._convert_btn = QPushButton("Convert")
         self._convert_btn.setObjectName("accent")
         self._convert_btn.setEnabled(False)
         self._convert_btn.clicked.connect(self._on_convert)
 
         layout.addWidget(self._progress, stretch=1)
+        layout.addWidget(self._cancel_btn)
         layout.addWidget(self._convert_btn)
         return frame
 
@@ -232,9 +264,14 @@ class MainWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         dark = self._vm.settings.theme == "dark"
-        tokens = DARK if dark else LIGHT
-        self.setStyleSheet(build_stylesheet(tokens))
-        self._file_list.update_theme(dark)
+        tokens = get_tokens(dark)
+        QApplication.instance().setStyleSheet(build_stylesheet(tokens))
+        self._file_list.update_theme(tokens)
+        apply_titlebar_theme(int(self.winId()), dark)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        apply_titlebar_theme(int(self.winId()), self._vm.settings.theme == "dark")
 
     def _toggle_theme(self) -> None:
         s = self._vm.settings
@@ -244,6 +281,11 @@ class MainWindow(QMainWindow):
         self._save_settings.execute(s)
 
     # ── First run ─────────────────────────────────────────────────────────────
+
+    def closeEvent(self, event) -> None:
+        self._vm.settings.window_geometry = self.saveGeometry().toBase64().data().decode()
+        self._save_settings.execute(self._vm.settings)
+        super().closeEvent(event)
 
     def _check_first_run(self) -> None:
         if not self._vm.has_output_dir:
@@ -320,22 +362,32 @@ class MainWindow(QMainWindow):
             os.startfile(path)
 
     def _on_convert(self) -> None:
-        selected = self._file_list.selected_paths
-        if not selected or not self._vm.settings.output_dir:
+        self._start_conversion(self._file_list.selected_paths)
+
+    def _on_convert_single(self, path: str) -> None:
+        if self._vm.is_converting:
+            return  # one batch at a time
+        self._start_conversion([path])
+
+    def _start_conversion(self, paths: list[str]) -> None:
+        if not paths or not self._vm.settings.output_dir:
             return
 
         self._vm.is_converting = True
         self._vm.completed = 0
-        self._vm.total = len(selected)
+        self._vm.total = len(paths)
         self._progress.reset()
+        self._progress.start(len(paths))
         self._convert_btn.setEnabled(False)
+        self._cancel_btn.setVisible(True)
         self._file_list.set_interactive(False)
 
-        for path in selected:
+        for path in paths:
             self._file_list.update_file_status(path, "converting")
+            self._file_list.lock_file(path)
 
         request = ConversionRequestDTO(
-            source_paths=selected,
+            source_paths=paths,
             output_dir=self._vm.settings.output_dir,
             threads=self._vm.settings.threads,
         )
@@ -359,10 +411,37 @@ class MainWindow(QMainWindow):
         self._vm.completed = p.completed
         self._progress.update(p.completed, p.total, p.current_file)
 
+    def _on_files_added(self, paths: list[str]) -> None:
+        from docflow.features.file_browser.dtos import ScannedFileDTO
+        new_vms = [
+            from_scanned_file(ScannedFileDTO(
+                path=p,
+                name=Path(p).name,
+                size_bytes=Path(p).stat().st_size,
+                extension=Path(p).suffix,
+            ))
+            for p in paths
+            if Path(p).exists()
+        ]
+        self._vm.files.extend(new_vms)
+        self._file_list.append_items(new_vms)
+        self._update_count_label()
+        self._update_convert_btn()
+
+    def _on_delete_selected(self) -> None:
+        self._file_list.remove_selected()
+
+    def _on_cancel(self) -> None:
+        if self._worker:
+            self._worker.cancel()
+        self._cancel_btn.setVisible(False)
+
     def _on_conversion_finished(self, results: list[ConversionResultDTO]) -> None:
         self._vm.is_converting = False
         succeeded = sum(1 for r in results if r.success)
-        self._progress.finish(succeeded, len(results))
+        failed = len(results) - succeeded
+        self._progress.finish(succeeded, len(results), failed)
+        self._cancel_btn.setVisible(False)
         self._file_list.set_interactive(True)
         self._update_convert_btn()
         self._worker = None
@@ -392,10 +471,10 @@ class MainWindow(QMainWindow):
             self._count_label.setText(f"{visible} of {total} files")
 
     def _update_convert_btn(self) -> None:
-        count = self._file_list.selected_count
+        count = sum(1 for f in self._vm.visible_files if f.selected)
         has_output = self._vm.has_output_dir
         enabled = count > 0 and has_output and not self._vm.is_converting
         self._convert_btn.setEnabled(enabled)
         self._convert_btn.setText(
-            f"Convert ({count})" if count > 0 else "Convert"
+            f"Convert All ({count})" if count > 0 else "Convert All"
         )

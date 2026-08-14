@@ -14,3 +14,4 @@ class SettingsDTO:
     theme: str = "dark"
     ocr_enabled: bool = True
     ocr_language: str = "eng"
+    window_geometry: str = ""

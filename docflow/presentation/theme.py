@@ -1,3 +1,5 @@
+import ctypes
+import sys
 from dataclasses import dataclass
 
 
@@ -44,6 +46,23 @@ LIGHT = ColorTokens(
     error="#CC3B48",
     warning="#C07030",
 )
+
+
+def apply_titlebar_theme(win_id: int, dark: bool) -> None:
+    """Force dark/light title bar via DWM on Windows 11."""
+    if sys.platform != "win32":
+        return
+    try:
+        DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+        value = ctypes.c_int(1 if dark else 0)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(
+            ctypes.c_void_p(win_id),
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            ctypes.byref(value),
+            ctypes.sizeof(value),
+        )
+    except Exception:
+        pass
 
 
 def get_tokens(dark: bool) -> ColorTokens:
@@ -152,6 +171,19 @@ def build_stylesheet(t: ColorTokens) -> str:
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
     QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: none; }}
 
+    /* ── Focus rings ── */
+    QPushButton:focus {{
+        border-color: {t.accent};
+        outline: none;
+    }}
+    QPushButton#accent:focus {{
+        outline: 2px solid {t.accent_hover};
+        outline-offset: 2px;
+    }}
+    QCheckBox:focus::indicator  {{ border-color: {t.accent}; }}
+    QRadioButton:focus::indicator {{ border-color: {t.accent}; }}
+    QSlider:focus::handle:horizontal {{ border: 2px solid {t.accent_hover}; }}
+
     /* ── Checkboxes ── */
     QCheckBox {{ spacing: 8px; }}
     QCheckBox::indicator {{
@@ -207,6 +239,41 @@ def build_stylesheet(t: ColorTokens) -> str:
     QLabel#success {{ color: {t.success}; font-weight: 600; }}
     QLabel#error   {{ color: {t.error};   font-weight: 600; }}
 
+    /* ── Filter bar — QFrame so borders paint via style engine ── */
+    QFrame#filter_bar {{
+        background-color: {t.background};
+        border-top: 1px solid {t.border};
+        border-bottom: 1px solid {t.border};
+    }}
+    QFrame#filter_bar QLineEdit {{
+        padding: 3px 10px;
+    }}
+
+    /* ── List widget (settings dialog OCR language list) ── */
+    QListWidget {{
+        background-color: {t.surface};
+        border: 1.5px solid {t.border};
+        border-radius: 6px;
+        outline: none;
+    }}
+    QListWidget::item {{
+        color: {t.text_primary};
+        padding: 4px 8px;
+        border-radius: 4px;
+    }}
+    QListWidget::item:hover {{ background-color: {t.surface_hover}; }}
+    QListWidget::item:selected {{ background-color: {t.surface_hover}; }}
+
+    /* ── Header ghost buttons — needs higher contrast against surface bg ── */
+    QFrame#header QPushButton#ghost {{
+        color: {t.text_primary};
+        font-size: 13px;
+    }}
+    QFrame#header QPushButton#ghost:hover {{
+        color: {t.text_primary};
+        background-color: {t.border};
+    }}
+
     /* ── Structural frames ── */
     QFrame#separator {{
         background-color: {t.border};
@@ -254,6 +321,7 @@ def build_stylesheet(t: ColorTokens) -> str:
         font-weight: 600;
         font-size: 11px;
         color: {t.text_muted};
+        background-color: {t.background};
         border: 1.5px solid {t.border};
         border-radius: 8px;
         margin-top: 12px;
@@ -266,4 +334,14 @@ def build_stylesheet(t: ColorTokens) -> str:
         background-color: {t.background};
         letter-spacing: 0.8px;
     }}
+
+    /* ── List item checkboxes ── */
+    QListWidget::indicator {{
+        width: 17px; height: 17px;
+        border: 2px solid {t.border};
+        border-radius: 4px;
+        background: {t.surface};
+    }}
+    QListWidget::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}
+    QListWidget::indicator:hover   {{ border-color: {t.accent}; }}
     """

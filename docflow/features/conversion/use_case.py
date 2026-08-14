@@ -19,6 +19,7 @@ class ConvertDocumentsUseCase:
         request: ConversionRequestDTO,
         on_file_done: Callable[[ConversionResultDTO], None] | None = None,
         on_progress: Callable[[ConversionProgressDTO], None] | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> list[ConversionResultDTO]:
         output_dir = Path(request.output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -34,6 +35,10 @@ class ConvertDocumentsUseCase:
                 for src in request.source_paths
             }
             for future in as_completed(futures):
+                if should_stop and should_stop():
+                    for f in futures:
+                        f.cancel()
+                    break
                 result: ConversionResultDTO = future.result()
                 results.append(result)
                 completed += 1

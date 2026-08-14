@@ -1,46 +1,71 @@
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLabel, QProgressBar, QStackedWidget
 
-# rgba(r, g, b, a) where a is 0-255 in Qt stylesheets
-_BADGE_STYLES: dict[str, tuple[str, str]] = {
-    "ready":      ("rgba(96, 121, 248, 40)",  "#8A9DFB"),
-    "converting": ("rgba(240, 171, 60, 40)",   "#F0AB3C"),
-    "done":       ("rgba(76, 175, 125, 40)",   "#4CAF7D"),
-    "error":      ("rgba(229, 99, 110, 40)",   "#E5636E"),
-}
-_BADGE_STYLES_LIGHT: dict[str, tuple[str, str]] = {
-    "ready":      ("rgba(74, 94, 232, 25)",    "#4A5EE8"),
-    "converting": ("rgba(192, 112, 48, 25)",   "#C07030"),
-    "done":       ("rgba(45, 159, 92, 25)",    "#2D9F5C"),
-    "error":      ("rgba(204, 59, 72, 25)",    "#CC3B48"),
-}
-_BADGE_LABELS: dict[str, str] = {
-    "ready":      "Ready",
-    "converting": "Converting...",
-    "done":       "Done",
-    "error":      "Error",
+from docflow.presentation.theme import DARK, ColorTokens
+
+_LABELS: dict[str, str] = {
+    "ready": "Ready",
+    "done":  "Done  ✓",
+    "error": "Error",
 }
 
 
-class StatusBadge(QLabel):
-    def __init__(self, status: str = "ready", dark: bool = True, parent=None) -> None:
+def _hex_to_rgba(hex_color: str, alpha: int) -> str:
+    h = hex_color.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return f"rgba({r}, {g}, {b}, {alpha})"
+
+
+class StatusBadge(QStackedWidget):
+    """Badge that shows an animated progress bar while converting."""
+
+    def __init__(self, status: str = "ready", tokens: ColorTokens = DARK, parent=None) -> None:
         super().__init__(parent)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setFixedWidth(96)
-        self._dark = dark
+        self.setFixedWidth(100)
+        self.setFixedHeight(24)
+        self._tokens = tokens
+        self._status = status
+
+        self._label = QLabel()
+        self._label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self._bar = QProgressBar()
+        self._bar.setRange(0, 0)  # indeterminate animation
+        self._bar.setTextVisible(True)
+        self._bar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._bar.setFormat("Converting…")
+
+        self.addWidget(self._label)   # index 0
+        self.addWidget(self._bar)     # index 1
+
         self.set_status(status)
 
     def set_status(self, status: str) -> None:
         self._status = status
-        palette = _BADGE_STYLES if self._dark else _BADGE_STYLES_LIGHT
-        bg, fg = palette.get(status, palette["ready"])
-        self.setText(_BADGE_LABELS.get(status, status))
-        self.setStyleSheet(
-            f"QLabel {{ background-color: {bg}; color: {fg}; "
-            f"border-radius: 4px; padding: 2px 8px; "
-            f"font-size: 11px; font-weight: 600; }}"
-        )
+        t = self._tokens
+        if status == "converting":
+            bg    = _hex_to_rgba(t.warning, 35)
+            chunk = _hex_to_rgba(t.warning, 90)
+            self._bar.setStyleSheet(
+                f"QProgressBar {{ background-color: {bg}; border: none; border-radius: 4px; "
+                f"color: {t.warning}; font-size: 11px; font-weight: 600; "
+                f"text-align: center; max-height: 24px; }}"
+                f"QProgressBar::chunk {{ background-color: {chunk}; border-radius: 4px; }}"
+            )
+            self.setCurrentIndex(1)
+        else:
+            if status == "ready":   bg, fg = _hex_to_rgba(t.accent, 40),  t.accent_hover
+            elif status == "done":  bg, fg = _hex_to_rgba(t.success, 40), t.success
+            elif status == "error": bg, fg = _hex_to_rgba(t.error, 40),   t.error
+            else:                   bg, fg = _hex_to_rgba(t.accent, 40),  t.accent_hover
+            self._label.setText(_LABELS.get(status, status))
+            self._label.setStyleSheet(
+                f"QLabel {{ background-color: {bg}; color: {fg}; "
+                f"border-radius: 4px; padding: 2px 8px; "
+                f"font-size: 11px; font-weight: 600; }}"
+            )
+            self.setCurrentIndex(0)
 
-    def update_theme(self, dark: bool) -> None:
-        self._dark = dark
+    def update_theme(self, tokens: ColorTokens) -> None:
+        self._tokens = tokens
         self.set_status(self._status)

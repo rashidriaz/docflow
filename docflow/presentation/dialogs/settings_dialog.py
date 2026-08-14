@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -6,6 +9,8 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QRadioButton,
     QSlider,
@@ -14,21 +19,67 @@ from PyQt6.QtWidgets import (
 )
 
 from docflow.features.settings.dtos import SettingsDTO
+from docflow.presentation.theme import apply_titlebar_theme
+
+_LANG_LABELS: dict[str, str] = {
+    "eng": "English",
+    "fra": "French",
+    "deu": "German",
+    "spa": "Spanish",
+    "ita": "Italian",
+    "por": "Portuguese",
+    "rus": "Russian",
+    "chi_sim": "Chinese (Simplified)",
+    "chi_tra": "Chinese (Traditional)",
+    "jpn": "Japanese",
+    "kor": "Korean",
+    "ara": "Arabic",
+    "hin": "Hindi",
+    "tur": "Turkish",
+    "pol": "Polish",
+    "nld": "Dutch",
+    "osd": "Orientation & Script",
+}
+
+
+def _tessdata_dir() -> Path | None:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "tesseract" / "tessdata"
+    candidates = [
+        Path("vendor/tesseract/tessdata"),
+        Path("C:/Program Files/Tesseract-OCR/tessdata"),
+    ]
+    return next((p for p in candidates if p.is_dir()), None)
+
+
+def _available_languages() -> list[str]:
+    d = _tessdata_dir()
+    if not d:
+        return ["eng"]
+    langs = sorted(
+        p.stem for p in d.glob("*.traineddata") if p.stem != "osd"
+    )
+    return langs or ["eng"]
 
 
 class SettingsDialog(QDialog):
-    """Modal settings editor. Call exec(); read result_settings on Accepted."""
-
     def __init__(self, current: SettingsDTO, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Settings")
         self.setFixedWidth(480)
         self.setWindowFlags(
-            Qt.WindowType.Dialog | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint
+            Qt.WindowType.Dialog
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowCloseButtonHint
         )
         self._initial = current
         self.result_settings: SettingsDTO | None = None
         self._setup_ui(current)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        dark = self._initial.theme == "dark"
+        apply_titlebar_theme(int(self.winId()), dark)
 
     def _setup_ui(self, s: SettingsDTO) -> None:
         layout = QVBoxLayout(self)
@@ -42,15 +93,12 @@ class SettingsDialog(QDialog):
         layout.addSpacing(8)
         layout.addLayout(self._build_buttons())
 
-    # ── Section builders ──────────────────────────────────────────────────────
-
     def _build_conversion_group(self, s: SettingsDTO) -> QGroupBox:
         group = QGroupBox("CONVERSION")
         layout = QVBoxLayout(group)
         layout.setSpacing(10)
 
         row = QHBoxLayout()
-        row.setSpacing(12)
         thread_lbl = QLabel("Parallel threads")
         row.addWidget(thread_lbl)
         row.addStretch()
@@ -63,9 +111,7 @@ class SettingsDialog(QDialog):
         self._thread_slider.setRange(1, 16)
         self._thread_slider.setValue(s.threads)
         self._thread_slider.setFixedWidth(160)
-        self._thread_slider.valueChanged.connect(
-            lambda v: self._thread_val.setText(str(v))
-        )
+        self._thread_slider.valueChanged.connect(lambda v: self._thread_val.setText(str(v)))
 
         row.addWidget(self._thread_slider)
         row.addWidget(self._thread_val)
@@ -87,25 +133,49 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(group)
         layout.setSpacing(8)
 
-        self._ocr_check = QCheckBox("Enable image OCR (Tesseract — bundled)")
+        self._ocr_check = QCheckBox("Enable image OCR  (Tesseract — bundled)")
         self._ocr_check.setChecked(s.ocr_enabled)
+        self._ocr_check.toggled.connect(self._refresh_ocr_fields)
         layout.addWidget(self._ocr_check)
 
-        lang_row = QHBoxLayout()
-        lang_row.addWidget(QLabel("Language"))
-        self._ocr_lang = QLineEdit(s.ocr_language)
-        self._ocr_lang.setPlaceholderText("eng")
-        self._ocr_lang.setFixedWidth(90)
-        lang_row.addWidget(self._ocr_lang)
-        lang_row.addStretch()
-        layout.addLayout(lang_row)
+        self._ocr_fields = QWidget()
+        fields_layout = QVBoxLayout(self._ocr_fields)
+        fields_layout.setContentsMargins(0, 4, 0, 0)
+        fields_layout.setSpacing(6)
 
-        hint = QLabel("e.g. eng, fra, deu. Combine: eng+fra")
+        fields_layout.addWidget(QLabel("Languages"))
+
+        self._lang_list = QListWidget()
+        self._lang_list.setFixedHeight(100)
+        self._lang_list.setSelectionMode(QListWidget.SelectionMode.NoSelection)
+
+        selected = set(s.ocr_language.split("+")) if s.ocr_language else {"eng"}
+        for code in _available_languages():
+            label = _LANG_LABELS.get(code, code)
+            item = QListWidgetItem(f"{label}  ({code})")
+            item.setData(Qt.ItemDataRole.UserRole, code)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if code in selected else Qt.CheckState.Unchecked
+            )
+            self._lang_list.addItem(item)
+
+        fields_layout.addWidget(self._lang_list)
+
+        hint = QLabel("Add more languages by placing .traineddata files in the tessdata folder.")
         hint.setObjectName("muted")
+        hint.setWordWrap(True)
         hint.setStyleSheet("font-size: 11px; background: transparent;")
-        layout.addWidget(hint)
+        fields_layout.addWidget(hint)
+
+        layout.addWidget(self._ocr_fields)
+        self._refresh_ocr_fields()
 
         return group
+
+    def _refresh_ocr_fields(self) -> None:
+        self._ocr_fields.setVisible(self._ocr_check.isChecked())
+        self.adjustSize()
 
     def _build_llm_group(self, s: SettingsDTO) -> QGroupBox:
         group = QGroupBox("IMAGE DESCRIPTIONS")
@@ -188,11 +258,17 @@ class SettingsDialog(QDialog):
         row.addWidget(save)
         return row
 
-    # ── Slots ─────────────────────────────────────────────────────────────────
-
     def _refresh_llm_fields(self) -> None:
         self._llm_fields.setVisible(self._radio_ollama.isChecked())
         self.adjustSize()
+
+    def _selected_languages(self) -> str:
+        codes = [
+            self._lang_list.item(i).data(Qt.ItemDataRole.UserRole)
+            for i in range(self._lang_list.count())
+            if self._lang_list.item(i).checkState() == Qt.CheckState.Checked
+        ]
+        return "+".join(codes) if codes else "eng"
 
     def _on_save(self) -> None:
         self.result_settings = SettingsDTO(
@@ -206,6 +282,7 @@ class SettingsDialog(QDialog):
             last_folder=self._initial.last_folder,
             theme="dark" if self._theme_dark.isChecked() else "light",
             ocr_enabled=self._ocr_check.isChecked(),
-            ocr_language=self._ocr_lang.text().strip() or "eng",
+            ocr_language=self._selected_languages(),
+            window_geometry=self._initial.window_geometry,
         )
         self.accept()

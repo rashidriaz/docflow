@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
 )
+from docflow.presentation.theme import apply_titlebar_theme
 
 
 class WelcomeDialog(QDialog):
@@ -18,10 +19,16 @@ class WelcomeDialog(QDialog):
         self.setWindowTitle("Welcome to DocFlow")
         self.setFixedSize(420, 260)
         self.setWindowFlags(
-            Qt.WindowType.Dialog | Qt.WindowType.WindowTitleHint
+            Qt.WindowType.Dialog
+            | Qt.WindowType.WindowTitleHint
+            | Qt.WindowType.WindowCloseButtonHint
         )
         self._chosen: str = ""
         self._setup_ui()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        apply_titlebar_theme(int(self.winId()), True)  # welcome always shows in dark
 
     def _setup_ui(self) -> None:
         layout = QVBoxLayout(self)
@@ -45,17 +52,22 @@ class WelcomeDialog(QDialog):
         desc.setObjectName("muted")
         desc.setWordWrap(True)
         desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        desc.setStyleSheet("font-size: 13px; line-height: 1.5; background: transparent;")
+        desc.setStyleSheet("font-size: 13px; background: transparent;")
 
         self._choose_btn = QPushButton("Set Output Folder")
         self._choose_btn.setObjectName("accent")
         self._choose_btn.clicked.connect(self._on_choose)
+
+        skip_btn = QPushButton("Skip for now")
+        skip_btn.setObjectName("ghost")
+        skip_btn.clicked.connect(self.reject)
 
         layout.addWidget(icon)
         layout.addWidget(title)
         layout.addWidget(desc)
         layout.addStretch()
         layout.addWidget(self._choose_btn)
+        layout.addWidget(skip_btn)
 
     def _on_choose(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Choose Default Output Folder")

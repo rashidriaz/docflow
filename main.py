@@ -1,6 +1,24 @@
 """Composition root — wires all layers and launches the application."""
 import sys
+import traceback
 from pathlib import Path
+
+_LOG = Path.home() / "docflow_crash.log"
+
+def _excepthook(exc_type, exc_value, exc_tb):
+    _LOG.write_text("".join(traceback.format_exception(exc_type, exc_value, exc_tb)))
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+sys.excepthook = _excepthook
+
+import threading
+
+def _thread_excepthook(args):
+    msg = "".join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback))
+    with _LOG.open("a") as f:
+        f.write(f"\n--- Thread exception in {args.thread} ---\n{msg}")
+
+threading.excepthook = _thread_excepthook
 from typing import Callable
 
 from PyQt6.QtCore import Qt

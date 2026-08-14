@@ -15,19 +15,11 @@ class MainViewModel:
     filter_text: str = ""
 
     @property
-    def selected_files(self) -> list[FileViewModel]:
-        return [f for f in self.visible_files if f.selected]
-
-    @property
     def visible_files(self) -> list[FileViewModel]:
         if not self.filter_text:
             return self.files
         q = self.filter_text.lower()
         return [f for f in self.files if q in f.name.lower()]
-
-    @property
-    def progress_pct(self) -> int:
-        return 0 if self.total == 0 else int(self.completed / self.total * 100)
 
     @property
     def has_output_dir(self) -> bool:
