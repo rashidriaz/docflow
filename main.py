@@ -5,6 +5,7 @@ from typing import Callable
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import QApplication
 
 from docflow.features.conversion.use_case import ConvertDocumentsUseCase
@@ -33,7 +34,8 @@ def _build_convert_factory(
                 model=settings.ollama_model,
             )
         )
-        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
+        ocr_lang = settings.ocr_language if settings.ocr_enabled else None
+        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins, ocr_language=ocr_lang)
         if settings.ocr_enabled:
             converter = RoutingAdapter(md_adapter, TesseractOCRAdapter(settings.ocr_language))
         else:
@@ -44,14 +46,21 @@ def _build_convert_factory(
 
 
 def _build_app_icon() -> QIcon:
-    """Programmatic icon — renders reliably on Windows taskbar without SVG plugin."""
+    """Multi-resolution icon from SVG for crisp rendering on all DPI and taskbar."""
     svg = Path(__file__).parent / "resources" / "logo.svg"
     if svg.exists():
-        icon = QIcon(str(svg))
-        if not icon.isNull():
-            # verify it rendered to something non-empty at 32×32
-            if not icon.pixmap(32, 32).isNull():
-                return icon
+        renderer = QSvgRenderer(str(svg))
+        if renderer.isValid():
+            icon = QIcon()
+            for size in (16, 24, 32, 48, 64, 128, 256):
+                px = QPixmap(size, size)
+                px.fill(Qt.GlobalColor.transparent)
+                p = QPainter(px)
+                p.setRenderHint(QPainter.RenderHint.Antialiasing)
+                renderer.render(p)
+                p.end()
+                icon.addPixmap(px)
+            return icon
 
     # Fallback: draw "DF" rounded-rect in accent colour
     px = QPixmap(64, 64)

@@ -240,8 +240,6 @@ def build_stylesheet(t: ColorTokens) -> str:
         border-bottom: 1px solid {t.border};
         border-radius: 0px;
         background-color: transparent;
-        min-height: 0px;
-        max-height: none;
     }}
 
     /* ── File list item ── */
