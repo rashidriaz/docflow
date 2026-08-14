@@ -16,32 +16,33 @@ class ColorTokens:
     warning: str
 
 
+# Deep indigo-navy: clearly dark but not harsh black
 DARK = ColorTokens(
-    background="#141414",
-    surface="#1E1E1E",
-    surface_hover="#262626",
-    border="#2E2E2E",
-    accent="#5B8BFF",
-    accent_hover="#7AA3FF",
-    text_primary="#F0F0F0",
-    text_muted="#767676",
-    success="#4CAF50",
-    error="#F44336",
-    warning="#FF9800",
+    background="#1C1E2E",
+    surface="#252840",
+    surface_hover="#2F3450",
+    border="#363B5C",
+    accent="#6079F8",
+    accent_hover="#7A91FF",
+    text_primary="#DCE1FA",
+    text_muted="#5E647E",
+    success="#4CAF7D",
+    error="#E5636E",
+    warning="#F0AB3C",
 )
 
 LIGHT = ColorTokens(
-    background="#F5F5F5",
+    background="#EEF0FB",
     surface="#FFFFFF",
-    surface_hover="#F0F0F0",
-    border="#E0E0E0",
-    accent="#3B6EFF",
-    accent_hover="#2B5EEF",
-    text_primary="#111111",
-    text_muted="#767676",
-    success="#388E3C",
-    error="#D32F2F",
-    warning="#F57C00",
+    surface_hover="#E4E9FF",
+    border="#C8CDE8",
+    accent="#4A5EE8",
+    accent_hover="#3A4ED8",
+    text_primary="#1A1C2E",
+    text_muted="#5A607E",
+    success="#2D9F5C",
+    error="#CC3B48",
+    warning="#C07030",
 )
 
 
@@ -68,23 +69,28 @@ def build_stylesheet(t: ColorTokens) -> str:
         border-radius: 6px;
         padding: 5px 14px;
         color: {t.text_primary};
-        min-height: 28px;
+        min-height: 30px;
     }}
     QPushButton:hover   {{ background-color: {t.surface_hover}; border-color: {t.accent}; }}
     QPushButton:pressed {{ background-color: {t.border}; }}
     QPushButton:disabled {{ color: {t.text_muted}; border-color: {t.border}; }}
 
     QPushButton#accent {{
-        background-color: {t.accent};
+        background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+            stop:0 {t.accent_hover}, stop:1 {t.accent});
         border: none;
         color: #FFFFFF;
         font-weight: 600;
-        min-height: 38px;
-        min-width: 150px;
+        min-height: 40px;
+        min-width: 160px;
         font-size: 14px;
         border-radius: 8px;
+        padding: 0 24px;
     }}
-    QPushButton#accent:hover    {{ background-color: {t.accent_hover}; }}
+    QPushButton#accent:hover    {{
+        background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+            stop:0 #94ADFF, stop:1 {t.accent_hover});
+    }}
     QPushButton#accent:pressed  {{ background-color: {t.accent}; }}
     QPushButton#accent:disabled {{ background-color: {t.border}; color: {t.text_muted}; }}
 
@@ -92,11 +98,13 @@ def build_stylesheet(t: ColorTokens) -> str:
         background-color: transparent;
         border: none;
         color: {t.text_muted};
-        padding: 4px 8px;
-        min-height: 24px;
+        padding: 4px 10px;
+        min-height: 26px;
         min-width: 0px;
+        border-radius: 5px;
     }}
-    QPushButton#ghost:hover {{ color: {t.text_primary}; background-color: {t.surface}; border-radius: 4px; }}
+    QPushButton#ghost:hover   {{ color: {t.text_primary}; background-color: {t.surface}; }}
+    QPushButton#ghost:pressed {{ background-color: {t.border}; }}
 
     QPushButton#link {{
         background-color: transparent;
@@ -112,32 +120,33 @@ def build_stylesheet(t: ColorTokens) -> str:
     /* ── Inputs ── */
     QLineEdit {{
         background-color: {t.surface};
-        border: 1px solid {t.border};
+        border: 1.5px solid {t.border};
         border-radius: 6px;
         padding: 6px 10px;
         color: {t.text_primary};
         min-height: 28px;
         selection-background-color: {t.accent};
     }}
-    QLineEdit:focus {{ border-color: {t.accent}; }}
+    QLineEdit:hover {{ border-color: {t.accent}; }}
+    QLineEdit:focus {{ border-color: {t.accent}; background-color: {t.surface_hover}; }}
 
     /* ── Scroll ── */
     QScrollArea {{
         background-color: {t.surface};
-        border: 1px solid {t.border};
+        border: 1.5px solid {t.border};
         border-radius: 8px;
     }}
     QScrollArea > QWidget > QWidget {{ background-color: {t.surface}; }}
 
     QScrollBar:vertical {{
         background: transparent;
-        width: 8px;
+        width: 10px;
         margin: 4px 2px;
     }}
     QScrollBar::handle:vertical {{
         background: {t.border};
-        border-radius: 3px;
-        min-height: 30px;
+        border-radius: 4px;
+        min-height: 32px;
     }}
     QScrollBar::handle:vertical:hover {{ background: {t.text_muted}; }}
     QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0px; }}
@@ -146,18 +155,18 @@ def build_stylesheet(t: ColorTokens) -> str:
     /* ── Checkboxes ── */
     QCheckBox {{ spacing: 8px; }}
     QCheckBox::indicator {{
-        width: 16px; height: 16px;
+        width: 17px; height: 17px;
         border: 2px solid {t.border};
         border-radius: 4px;
         background: {t.surface};
     }}
-    QCheckBox::indicator:checked  {{ background: {t.accent}; border-color: {t.accent}; }}
-    QCheckBox::indicator:hover    {{ border-color: {t.accent}; }}
+    QCheckBox::indicator:checked {{ background: {t.accent}; border-color: {t.accent}; }}
+    QCheckBox::indicator:hover   {{ border-color: {t.accent}; }}
 
     /* ── Radio ── */
     QRadioButton {{ spacing: 8px; }}
     QRadioButton::indicator {{
-        width: 15px; height: 15px;
+        width: 16px; height: 16px;
         border: 2px solid {t.border};
         border-radius: 8px;
         background: {t.surface};
@@ -175,25 +184,27 @@ def build_stylesheet(t: ColorTokens) -> str:
         width: 16px; height: 16px;
         margin: -6px 0;
         border-radius: 8px;
+        border: 2px solid {t.surface};
     }}
 
     /* ── Progress ── */
     QProgressBar {{
         background: {t.border};
         border: none;
-        border-radius: 3px;
-        max-height: 6px;
+        border-radius: 4px;
+        max-height: 8px;
         font-size: 0px;
     }}
-    QProgressBar::chunk {{ background: {t.accent}; border-radius: 3px; }}
+    QProgressBar::chunk {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+            stop:0 {t.accent}, stop:1 {t.accent_hover});
+        border-radius: 4px;
+    }}
 
     /* ── Semantic labels ── */
     QLabel#muted   {{ color: {t.text_muted}; }}
     QLabel#title   {{ font-size: 17px; font-weight: 700; color: {t.text_primary}; }}
-    QLabel#section {{
-        font-size: 11px; font-weight: 600;
-        color: {t.text_muted}; letter-spacing: 1px;
-    }}
+    QLabel#section {{ font-size: 11px; font-weight: 600; color: {t.text_muted}; letter-spacing: 0.8px; }}
     QLabel#success {{ color: {t.success}; font-weight: 600; }}
     QLabel#error   {{ color: {t.error};   font-weight: 600; }}
 
@@ -204,15 +215,15 @@ def build_stylesheet(t: ColorTokens) -> str:
     }}
     QFrame#header {{
         background-color: {t.surface};
-        border-bottom: 1px solid {t.border};
+        border-bottom: 1.5px solid {t.border};
     }}
     QFrame#output_bar {{
         background-color: {t.surface};
-        border-top: 1px solid {t.border};
+        border-top: 1.5px solid {t.border};
     }}
     QFrame#action_bar {{
-        background-color: {t.background};
-        border-top: 1px solid {t.border};
+        background-color: {t.surface};
+        border-top: 1.5px solid {t.border};
     }}
 
     /* ── Drop zone ── */
@@ -235,12 +246,13 @@ def build_stylesheet(t: ColorTokens) -> str:
 
     /* ── Group boxes (settings dialog) ── */
     QGroupBox {{
-        font-weight: 600; font-size: 11px;
+        font-weight: 600;
+        font-size: 11px;
         color: {t.text_muted};
-        border: 1px solid {t.border};
+        border: 1.5px solid {t.border};
         border-radius: 8px;
-        margin-top: 10px;
-        padding: 12px 12px 8px 12px;
+        margin-top: 12px;
+        padding: 14px 12px 10px 12px;
     }}
     QGroupBox::title {{
         subcontrol-origin: margin;

@@ -29,6 +29,7 @@ class FileItemWidget(QWidget):
     def __init__(self, vm: FileViewModel, dark: bool = True, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("file_item")
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self._vm = vm
         self._dark = dark
         self._setup_ui()
