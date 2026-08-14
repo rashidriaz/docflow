@@ -36,6 +36,7 @@ class SettingsDialog(QDialog):
         layout.setSpacing(14)
 
         layout.addWidget(self._build_conversion_group(s))
+        layout.addWidget(self._build_ocr_group(s))
         layout.addWidget(self._build_llm_group(s))
         layout.addWidget(self._build_prefs_group(s))
         layout.addSpacing(8)
@@ -78,6 +79,31 @@ class SettingsDialog(QDialog):
         self._plugins_check = QCheckBox("Enable markItDown plugins")
         self._plugins_check.setChecked(s.enable_plugins)
         layout.addWidget(self._plugins_check)
+
+        return group
+
+    def _build_ocr_group(self, s: SettingsDTO) -> QGroupBox:
+        group = QGroupBox("OCR")
+        layout = QVBoxLayout(group)
+        layout.setSpacing(8)
+
+        self._ocr_check = QCheckBox("Enable image OCR (Tesseract — bundled)")
+        self._ocr_check.setChecked(s.ocr_enabled)
+        layout.addWidget(self._ocr_check)
+
+        lang_row = QHBoxLayout()
+        lang_row.addWidget(QLabel("Language"))
+        self._ocr_lang = QLineEdit(s.ocr_language)
+        self._ocr_lang.setPlaceholderText("eng")
+        self._ocr_lang.setFixedWidth(90)
+        lang_row.addWidget(self._ocr_lang)
+        lang_row.addStretch()
+        layout.addLayout(lang_row)
+
+        hint = QLabel("e.g. eng, fra, deu. Combine: eng+fra")
+        hint.setObjectName("muted")
+        hint.setStyleSheet("font-size: 11px; background: transparent;")
+        layout.addWidget(hint)
 
         return group
 
@@ -179,5 +205,7 @@ class SettingsDialog(QDialog):
             remember_folder=self._remember_check.isChecked(),
             last_folder=self._initial.last_folder,
             theme="dark" if self._theme_dark.isChecked() else "light",
+            ocr_enabled=self._ocr_check.isChecked(),
+            ocr_language=self._ocr_lang.text().strip() or "eng",
         )
         self.accept()

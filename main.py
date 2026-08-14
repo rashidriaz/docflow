@@ -16,6 +16,8 @@ from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettings
 from docflow.infrastructure.json_settings_adapter import JsonSettingsAdapter
 from docflow.infrastructure.markitdown_adapter import MarkItDownAdapter
 from docflow.infrastructure.null_llm_adapter import NullLLMAdapter
+from docflow.infrastructure.routing_adapter import RoutingAdapter
+from docflow.infrastructure.tesseract_adapter import TesseractOCRAdapter
 from docflow.infrastructure.ollama_adapter import OllamaAdapter
 from docflow.presentation.app import DocFlowApp
 
@@ -31,7 +33,11 @@ def _build_convert_factory(
                 model=settings.ollama_model,
             )
         )
-        converter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
+        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
+        if settings.ocr_enabled:
+            converter = RoutingAdapter(md_adapter, TesseractOCRAdapter(settings.ocr_language))
+        else:
+            converter = md_adapter
         return ConvertDocumentsUseCase(converter)
 
     return factory

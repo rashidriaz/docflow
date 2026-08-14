@@ -12,3 +12,5 @@ class SettingsDTO:
     remember_folder: bool = True
     last_folder: str = ""
     theme: str = "dark"
+    ocr_enabled: bool = True
+    ocr_language: str = "eng"
