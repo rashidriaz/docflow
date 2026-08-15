@@ -31,7 +31,8 @@ class FileItemWidget(QWidget):
     selection_changed = pyqtSignal(str, bool)
     remove_requested  = pyqtSignal(str)
     open_requested    = pyqtSignal(str)
-    convert_requested = pyqtSignal(str)   # per-file convert / retry
+    convert_requested = pyqtSignal(str)
+    stop_requested    = pyqtSignal(str)
 
     def __init__(self, vm: FileViewModel, tokens: ColorTokens = DARK, parent=None) -> None:
         super().__init__(parent)
@@ -104,18 +105,25 @@ class FileItemWidget(QWidget):
         self._refresh_buttons()
 
     def _on_action(self) -> None:
-        if self._vm.status == "error":
-            # reset to ready before re-converting
+        if self._vm.status == "converting":
+            self.stop_requested.emit(self._vm.path)
+        elif self._vm.status == "error":
             self._vm.status = "ready"
             self._badge.set_status("ready")
-        self.convert_requested.emit(self._vm.path)
+            self.convert_requested.emit(self._vm.path)
+        else:
+            self.convert_requested.emit(self._vm.path)
 
     def _on_open(self) -> None:
         self.open_requested.emit(self._output_path if self._output_path else self._vm.path)
 
     def _refresh_buttons(self) -> None:
         status = self._vm.status
-        if status == "error":
+        if status == "converting":
+            self._action_btn.setText("Stop")
+            self._action_btn.setVisible(True)
+            self._action_btn.setEnabled(True)
+        elif status == "error":
             self._action_btn.setText("Retry")
             self._action_btn.setVisible(True)
             self._action_btn.setEnabled(True)
@@ -148,7 +156,6 @@ class FileItemWidget(QWidget):
         """Lock this file row while its conversion is in progress."""
         self._checkbox.setEnabled(False)
         self._remove_btn.setEnabled(False)
-        self._action_btn.setVisible(False)
 
     def set_interactive(self, enabled: bool) -> None:
         """Batch-level enable/disable (doesn't override per-file lock)."""
@@ -177,7 +184,8 @@ class FileListWidget(QScrollArea):
     selection_changed = pyqtSignal(str, bool)
     remove_requested  = pyqtSignal(str)
     open_requested    = pyqtSignal(str)
-    convert_requested = pyqtSignal(str)   # per-file convert / retry
+    convert_requested = pyqtSignal(str)
+    stop_requested    = pyqtSignal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -215,6 +223,7 @@ class FileListWidget(QScrollArea):
             item.remove_requested.connect(self._on_remove)
             item.open_requested.connect(self.open_requested)
             item.convert_requested.connect(self.convert_requested)
+            item.stop_requested.connect(self.stop_requested)
             self._items[vm.path] = item
             self._layout.insertWidget(self._layout.count() - 1, item)
             self._animate_in(item, min(i, _STAGGER_CAP) * _STAGGER_MS)
@@ -253,11 +262,13 @@ class FileListWidget(QScrollArea):
 
     def select_all(self) -> None:
         for item in self._items.values():
-            item.set_selected(True)
+            if item.vm.status != "converting":
+                item.set_selected(True)
 
     def deselect_all(self) -> None:
         for item in self._items.values():
-            item.set_selected(False)
+            if item.vm.status != "converting":
+                item.set_selected(False)
 
     def apply_filter(self, text: str) -> None:
         q = text.lower()

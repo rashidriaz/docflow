@@ -43,14 +43,8 @@ pip install -r requirements.txt --quiet
 
 # ── PyInstaller ───────────────────────────────────────────────────────────────
 Write-Host "Building with PyInstaller..." -ForegroundColor Cyan
-pyinstaller `
-    --onedir `
-    --windowed `
-    --name DocFlow `
-    --clean `
-    --noconfirm `
-    "--add-data=vendor\tesseract;tesseract" `
-    main.py
+python -m PyInstaller DocFlow.spec --noconfirm --clean
+if ($LASTEXITCODE -ne 0) { Write-Error "PyInstaller failed (exit $LASTEXITCODE)"; exit 1 }
 
 Write-Host ""
 Write-Host "Build complete: dist\DocFlow\DocFlow.exe" -ForegroundColor Green

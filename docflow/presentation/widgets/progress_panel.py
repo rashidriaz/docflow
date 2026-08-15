@@ -61,6 +61,8 @@ class ProgressPanel(QWidget):
         self._file_label.setText("")
 
     def finish(self, succeeded: int, total: int, failed: int = 0) -> None:
+        if self._bar.maximum() == 0:   # still indeterminate — switch first
+            self._bar.setRange(0, 100)
         self._animate_bar(100)
         if failed > 0:
             self._count_label.setObjectName("error")
