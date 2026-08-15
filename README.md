@@ -2,7 +2,8 @@
 
 A Windows desktop app that converts documents and images into clean, AI-readable Markdown. Drop a folder or individual files onto it, click **Convert**, and get `.md` files ready for LLMs, RAG pipelines, or just archiving.
 
-![dark theme screenshot placeholder](docs/screenshot.png)
+<img width="1912" height="1133" alt="image" src="https://github.com/user-attachments/assets/a3cf8eb6-b9ec-4e24-94a7-1f484262428e" />
+
 
 ---
 
