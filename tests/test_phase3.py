@@ -66,7 +66,7 @@ def test_e2e_conversion_headless(tmp_src: str, tmp_out: str) -> None:
 
     assert len(results) == 1
     assert results[0].success, f"Conversion failed: {results[0].error_message}"
-    out_file = Path(tmp_out) / "sample.md"
+    out_file = Path(tmp_out) / "sample.html.md"
     assert out_file.exists(), "Output .md file not created"
     content = out_file.read_text(encoding="utf-8")
     assert "DocFlow" in content, "Expected file content in markdown output"

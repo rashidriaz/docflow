@@ -107,8 +107,8 @@ def test_conversion_use_case():
         assert len(results) == 2
         assert all(r.success for r in results)
         assert len(progress_calls) == 2
-        assert (Path(out_dir) / "doc1.md").exists()
-        assert (Path(out_dir) / "doc2.md").exists()
+        assert (Path(out_dir) / "doc1.pdf.md").exists()
+        assert (Path(out_dir) / "doc2.docx.md").exists()
     print("PASS conversion use case (stub)")
 
 

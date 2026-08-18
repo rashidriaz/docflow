@@ -55,7 +55,7 @@ class ConvertDocumentsUseCase:
 
     def _convert_one(self, source_path: str, output_dir: Path) -> ConversionResultDTO:
         src = Path(source_path)
-        out = output_dir / (src.stem + ".md")
+        out = output_dir / (src.stem + src.suffix + ".md")
         try:
             self._converter.convert(src, out)
             return ConversionResultDTO(

@@ -131,6 +131,10 @@ class FileItemWidget(QWidget):
             self._action_btn.setText("Convert")
             self._action_btn.setVisible(True)
             self._action_btn.setEnabled(True)
+        elif status == "done":
+            self._action_btn.setText("Convert Again")
+            self._action_btn.setVisible(True)
+            self._action_btn.setEnabled(True)
         else:
             self._action_btn.setVisible(False)
 
