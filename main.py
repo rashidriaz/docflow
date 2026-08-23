@@ -32,6 +32,7 @@ from docflow.features.llm.dtos import LLMConfigDTO
 from docflow.features.llm.use_case import ConfigureLLMUseCase
 from docflow.features.settings.dtos import SettingsDTO
 from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettingsUseCase
+from docflow.infrastructure.docling_adapter import DoclingAdapter
 from docflow.infrastructure.json_settings_adapter import JsonSettingsAdapter
 from docflow.infrastructure.markitdown_adapter import MarkItDownAdapter
 from docflow.infrastructure.null_llm_adapter import NullLLMAdapter
@@ -54,10 +55,9 @@ def _build_convert_factory(
         )
         ocr_lang = settings.ocr_language if settings.ocr_enabled else None
         md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins, ocr_language=ocr_lang)
-        if settings.ocr_enabled:
-            converter = RoutingAdapter(md_adapter, TesseractOCRAdapter(settings.ocr_language))
-        else:
-            converter = md_adapter
+        docling_adapter = DoclingAdapter(ocr_language=ocr_lang)
+        ocr_adapter = TesseractOCRAdapter(settings.ocr_language) if settings.ocr_enabled else None
+        converter = RoutingAdapter(md_adapter, docling_adapter, ocr_adapter)
         return ConvertDocumentsUseCase(converter)
 
     return factory
