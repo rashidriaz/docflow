@@ -1,5 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+from PyInstaller.utils.hooks import copy_metadata
+
+# docling registers its own built-in OCR/picture-description/etc. model classes
+# through a setuptools entry point (importlib.metadata), not a plain import --
+# without the package's dist-info bundled, that lookup silently returns zero
+# classes when frozen and every factory.create_instance() call fails with
+# "No class found ... known classes are:" (empty). copy_metadata bundles the
+# dist-info so entry_points() can actually find it at runtime.
+docling_metadata = copy_metadata('docling')
 
 a = Analysis(
     ['main.py'],
@@ -11,7 +20,7 @@ a = Analysis(
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\models', 'magika/models'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\config', 'magika/config'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\docling_parse\pdf_resources', 'docling_parse/pdf_resources'),
-    ],
+    ] + docling_metadata,
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

@@ -428,29 +428,28 @@ class MainWindow(QMainWindow):
             output_dir=self._vm.settings.output_dir,
             threads=self._vm.settings.threads,
         )
-        try:
-            use_case = self._make_convert(self._vm.settings)
-        except Exception as exc:
-            self._append_log(f"Converter init failed: {exc}")
-            for path in paths:
-                self._file_list.update_file_status(path, "error", error=str(exc))
-                self._file_list.lock_file(path)
-            self._workers.discard(None)
-            self._vm.is_converting = not self._workers
-            if not self._workers:
-                self._progress.finish(0, len(paths), len(paths))
-                self._cancel_btn.setVisible(False)
-                self._file_list.set_interactive(True)
-                self._update_convert_btn()
-            return
-        worker = ConversionWorker(use_case, request, parent=self)
+        # Converter construction (self._make_convert) happens inside the worker's
+        # run(), not here: DoclingAdapter's __init__ loads real ML model weights,
+        # which is slow enough to freeze the UI if called on this thread.
+        worker = ConversionWorker(self._make_convert, self._vm.settings, request, parent=self)
         self._workers.add(worker)
         for p in paths:
             self._file_workers[p] = worker
         worker.file_done.connect(self._on_file_done)
         worker.progress.connect(self._on_progress)
         worker.finished_all.connect(lambda results, w=worker: self._on_worker_finished(results, w))
+        worker.init_failed.connect(lambda msg, w=worker, ps=paths: self._on_init_failed(msg, w, ps))
         worker.start()
+
+    def _on_init_failed(self, error_msg: str, worker: ConversionWorker, paths: list[str]) -> None:
+        self._append_log(f"Converter init failed: {error_msg}")
+        results = []
+        for path in paths:
+            self._file_list.update_file_status(path, "error", error=error_msg)
+            results.append(ConversionResultDTO(
+                source_path=path, output_path="", success=False, error_message=error_msg,
+            ))
+        self._on_worker_finished(results, worker)
 
     def _on_file_done(self, result: ConversionResultDTO) -> None:
         self._global_completed += 1
