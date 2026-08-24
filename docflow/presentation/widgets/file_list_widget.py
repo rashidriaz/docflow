@@ -81,7 +81,9 @@ class FileItemWidget(QWidget):
 
         self._open_btn = QPushButton("Open")
         self._open_btn.setObjectName("ghost")
-        self._open_btn.setFixedWidth(52)
+        # Not setFixedWidth: the label becomes "Open <EXT>" once a file is
+        # done (e.g. "Open HTML"), which a width sized for "Open" clips.
+        self._open_btn.setMinimumWidth(52)
         self._open_btn.setFixedHeight(26)
         self._open_btn.setToolTip("Open source file")
         self._open_btn.clicked.connect(self._on_open)
