@@ -4,17 +4,24 @@ from docflow.infrastructure.tesseract_adapter import _setup_tesseract
 
 
 class DoclingAdapter:
-    """IDocumentConverter for PDFs, backed by docling.
+    """IDocumentConverter backed by docling, for every format it has a native
+    backend for: PDF, DOCX, PPTX, XLSX, XLS, HTML, CSV (routed here by
+    RoutingAdapter via DOCLING_EXTENSIONS). Only JSON/XML -- which docling
+    doesn't parse -- still go to MarkItDownAdapter.
 
-    Replaces MarkItDown's flat-text PDF path: docling runs real layout and
-    table-structure analysis and this adapter exports HTML (not markdown), so
-    a detected table -- including one that started as pixels, e.g. a scanned
-    table -- round-trips as a real <table> instead of degrading into flat text
-    or stray "NaN". OCR (when enabled) reuses the same bundled tesseract.exe as
-    TesseractOCRAdapter, so no new offline model has to be bundled for text
-    recognition -- only docling's own layout/table models, which still need to
-    be verified as bundleable for the PyInstaller build (see
-    prototype/FINDINGS.md).
+    docling runs real layout and table-structure analysis and this adapter
+    exports HTML (not markdown), so a detected table -- including one that
+    started as pixels, e.g. a scanned table -- round-trips as a real <table>
+    instead of degrading into flat text or stray "NaN". Only the PDF pipeline
+    does its own OCR (do_ocr, PDF-specific); DOCX/PPTX/XLSX/HTML/CSV use
+    docling's declarative SimplePipeline, which never runs OCR itself, so
+    _fill_unread_pictures below (not the do_ocr flag) is what actually OCRs
+    embedded pictures for every format -- it operates on doc.pictures, which
+    is populated the same way regardless of source format. OCR reuses the
+    same bundled tesseract.exe as TesseractOCRAdapter, so no new offline model
+    has to be bundled for text recognition -- only docling's own layout/table
+    models, which still need to be verified as bundleable for the PyInstaller
+    build (see prototype/FINDINGS.md).
     """
 
     def __init__(self, ocr_language: str | None = None) -> None:
@@ -22,6 +29,10 @@ class DoclingAdapter:
         from docling.datamodel.pipeline_options import PdfPipelineOptions, TesseractCliOcrOptions
         from docling.document_converter import DocumentConverter, PdfFormatOption
 
+        # Only PDF needs an explicit FormatOption -- its pipeline is the one
+        # place `do_ocr` is meaningful. Every other format docling supports
+        # (DOCX/PPTX/XLSX/XLS/HTML/CSV) gets its default SimplePipeline
+        # automatically; DocumentConverter doesn't need them listed here.
         pipeline_options = PdfPipelineOptions()
         pipeline_options.do_table_structure = True
         pipeline_options.do_ocr = bool(ocr_language)

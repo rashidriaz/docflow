@@ -54,7 +54,7 @@ def _build_convert_factory(
             )
         )
         ocr_lang = settings.ocr_language if settings.ocr_enabled else None
-        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins, ocr_language=ocr_lang)
+        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
         docling_adapter = DoclingAdapter(ocr_language=ocr_lang)
         ocr_adapter = TesseractOCRAdapter(settings.ocr_language) if settings.ocr_enabled else None
         converter = RoutingAdapter(md_adapter, docling_adapter, ocr_adapter)
