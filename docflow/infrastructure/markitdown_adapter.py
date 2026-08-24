@@ -34,7 +34,14 @@ class MarkItDownAdapter:
         output_path: Path,
         on_progress: Callable[[str], None] | None = None,
     ) -> Path:
+        from markdown_it import MarkdownIt
+
         # JSON/XML convert in one shot; no sub-file progress to report.
         result = self._md.convert(str(source_path))
-        output_path.write_text(result.text_content, encoding="utf-8")
-        return output_path
+        body = MarkdownIt().render(result.text_content)
+        html_path = output_path.with_suffix(".html")
+        html_path.write_text(
+            f"<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>{body}</body></html>",
+            encoding="utf-8",
+        )
+        return html_path

@@ -4,7 +4,7 @@ Run: python tests/test_phase3.py
 
 Creates a temp folder with a real .html and .txt file, wires the actual
 use cases (no mocks), and launches the full app pointed at that folder.
-Converts both files and verifies .md output exists.
+Converts both files and verifies .html output exists.
 
 Can also be run headless (no GUI) with: python tests/test_phase3.py --headless
 """
@@ -66,13 +66,13 @@ def test_e2e_conversion_headless(tmp_src: str, tmp_out: str) -> None:
 
     assert len(results) == 1
     assert results[0].success, f"Conversion failed: {results[0].error_message}"
-    out_file = Path(tmp_out) / "sample.html.md"
-    assert out_file.exists(), "Output .md file not created"
+    out_file = Path(tmp_out) / "sample.html.html"
+    assert out_file.exists(), "Output .html file not created"
     content = out_file.read_text(encoding="utf-8")
-    assert "DocFlow" in content, "Expected file content in markdown output"
+    assert "DocFlow" in content, "Expected file content in HTML output"
     assert len(progress_log) == 1
 
-    print("PASS headless E2E: scan -> settings -> llm -> convert -> md output")
+    print("PASS headless E2E: scan -> settings -> llm -> convert -> html output")
 
 
 def _launch_gui(tmp_src: str) -> None:

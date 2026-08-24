@@ -45,7 +45,7 @@ class WelcomeDialog(QDialog):
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         desc = QLabel(
-            "Convert PDFs and Office documents to Markdown — "
+            "Convert PDFs and Office documents to HTML — "
             "entirely offline.\n\n"
             "First, choose a default folder for converted files."
         )

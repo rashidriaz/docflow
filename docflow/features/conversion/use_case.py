@@ -61,7 +61,7 @@ class ConvertDocumentsUseCase:
         on_status: Callable[[str], None] | None = None,
     ) -> ConversionResultDTO:
         src = Path(source_path)
-        out = output_dir / (src.stem + src.suffix + ".md")
+        out = output_dir / (src.stem + src.suffix + ".html")
         try:
             actual_out = self._converter.convert(src, out, on_status)
             return ConversionResultDTO(

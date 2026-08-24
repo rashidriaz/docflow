@@ -27,6 +27,7 @@ class TesseractOCRAdapter:
         output_path: Path,
         on_progress: Callable[[str], None] | None = None,
     ) -> Path:
+        import html
         import threading
         import pytesseract
         from PIL import Image
@@ -47,5 +48,11 @@ class TesseractOCRAdapter:
         t.join(timeout=600)
         if t.is_alive():
             result[0] = "[OCR timeout: exceeded 600s]"
-        output_path.write_text(f"# {source_path.stem}\n\n{result[0].strip()}\n", encoding="utf-8")
-        return output_path
+        # escape() so OCR'd text containing <, >, & can't break out of <pre>
+        # and produce invalid/truncated HTML.
+        title = html.escape(source_path.stem)
+        body = html.escape(result[0].strip())
+        doc = f"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{title}</title></head><body><h1>{title}</h1><pre>{body}</pre></body></html>"
+        html_path = output_path.with_suffix(".html")
+        html_path.write_text(doc, encoding="utf-8")
+        return html_path

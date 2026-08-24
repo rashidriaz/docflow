@@ -56,7 +56,7 @@ class _MockConvertUseCase:
             success = i % 5 != 4
             result = ConversionResultDTO(
                 source_path=path,
-                output_path=path.rsplit(".", 1)[0] + ".md" if success else "",
+                output_path=path.rsplit(".", 1)[0] + ".html" if success else "",
                 success=success,
                 error_message="" if success else "Simulated read error",
             )
