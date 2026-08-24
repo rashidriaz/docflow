@@ -33,7 +33,7 @@ class MarkItDownAdapter:
         )
         self._ocr_language = ocr_language
 
-    def convert(self, source_path: Path, output_path: Path) -> None:
+    def convert(self, source_path: Path, output_path: Path) -> Path:
         # .pdf never reaches here -- RoutingAdapter sends it to DoclingAdapter.
         suffix = source_path.suffix.lower()
         result = self._md.convert(str(source_path))
@@ -46,6 +46,7 @@ class MarkItDownAdapter:
             elif suffix == ".xlsx":
                 text = self._insert_xlsx_sheet_images(source_path, text)
         output_path.write_text(text, encoding="utf-8")
+        return output_path
 
     def _insert_xlsx_sheet_images(self, source_path: Path, text: str) -> str:
         import openpyxl
@@ -128,10 +129,17 @@ class MarkItDownAdapter:
         def _run() -> None:
             try:
                 result[0] = pytesseract.image_to_string(img, lang=self._ocr_language)
+                if not result[0].strip():
+                    # Default psm 3 can return nothing on an isolated picture crop
+                    # with little surrounding context; psm 11 (sparse text, no
+                    # order) recovers text psm 3 misses entirely on these crops.
+                    result[0] = pytesseract.image_to_string(img, lang=self._ocr_language, config="--psm 11")
             except Exception as exc:
                 result[0] = f"[OCR error: {exc}]"
 
         t = threading.Thread(target=_run, daemon=True)
         t.start()
-        t.join(timeout=30)
+        t.join(timeout=600)
+        if t.is_alive():
+            return "[OCR timeout: exceeded 600s]"
         return result[0].strip()

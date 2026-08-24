@@ -7,12 +7,14 @@ class DoclingAdapter:
     """IDocumentConverter for PDFs, backed by docling.
 
     Replaces MarkItDown's flat-text PDF path: docling runs real layout and
-    table-structure analysis, so tables round-trip as actual markdown tables
-    instead of degrading into stray "NaN" text. OCR (when enabled) reuses the
-    same bundled tesseract.exe as TesseractOCRAdapter, so no new offline model
-    has to be bundled for text recognition -- only docling's own layout/table
-    models, which still need to be verified as bundleable for the PyInstaller
-    build (see prototype/FINDINGS.md).
+    table-structure analysis and this adapter exports HTML (not markdown), so
+    a detected table -- including one that started as pixels, e.g. a scanned
+    table -- round-trips as a real <table> instead of degrading into flat text
+    or stray "NaN". OCR (when enabled) reuses the same bundled tesseract.exe as
+    TesseractOCRAdapter, so no new offline model has to be bundled for text
+    recognition -- only docling's own layout/table models, which still need to
+    be verified as bundleable for the PyInstaller build (see
+    prototype/FINDINGS.md).
     """
 
     def __init__(self, ocr_language: str | None = None) -> None:
@@ -34,41 +36,40 @@ class DoclingAdapter:
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)}
         )
 
-    def convert(self, source_path: Path, output_path: Path) -> None:
+    def convert(self, source_path: Path, output_path: Path) -> Path:
         # Deliberately not wrapped in try/except: a conversion failure must
         # surface as a visible per-file error (use_case catches it), never a
         # silently skipped or partial page.
         result = self._converter.convert(str(source_path))
         doc = result.document
-        text = doc.export_to_markdown()
         if self._ocr_language:
-            text = self._fill_unread_pictures(doc, text)
-        output_path.write_text(text, encoding="utf-8")
+            self._fill_unread_pictures(doc)
+        # HTML instead of markdown: a table docling detects (including one that
+        # was only ever pixels in the source, e.g. a scanned table) round-trips
+        # as a real <table> here. Markdown can't represent that -- it only has
+        # pipe-tables for content the exporter already parsed as a grid.
+        html = doc.export_to_html()
+        html_path = output_path.with_suffix(".html")
+        html_path.write_text(html, encoding="utf-8")
+        return html_path
 
-    def _fill_unread_pictures(self, doc, text: str) -> str:
+    def _fill_unread_pictures(self, doc) -> None:
+        from docling_core.types.doc.labels import DocItemLabel
+
         # docling only OCRs a page when that page has no native text layer, so
         # an embedded picture on an otherwise-text page is silently skipped --
         # never even attempted. That's worse than a misread: it's a dropped
         # image the old MarkItDown adapter used to guarantee OCR coverage for.
-        # Every unread picture becomes its own "<!-- image -->" placeholder in
-        # export order, so replacing them in order lines each one back up with
-        # its picture.
-        placeholder = "<!-- image -->"
-        if placeholder not in text:
-            return text
-
-        parts = text.split(placeholder)
-        pictures = [p for p in doc.pictures if not p.captions]
-        rebuilt = [parts[0]]
-        for i, picture in enumerate(pictures):
-            if i + 1 >= len(parts):
-                break
+        # Insert the OCR'd text as a real sibling node right after the picture
+        # in the document tree (not string-splitting the rendered output) so
+        # it survives whichever export format runs afterward.
+        for picture in doc.pictures:
+            if picture.captions:
+                continue
             img = picture.get_image(doc)
             ocr_text = self._ocr_image(img) if img else ""
-            rebuilt.append(ocr_text if ocr_text else placeholder)
-            rebuilt.append(parts[i + 1])
-        rebuilt.extend(parts[len(pictures) + 1:])
-        return "".join(rebuilt)
+            if ocr_text:
+                doc.insert_text(sibling=picture, label=DocItemLabel.TEXT, text=ocr_text, after=True)
 
     def _ocr_image(self, img) -> str:
         import threading
@@ -80,10 +81,22 @@ class DoclingAdapter:
         def _run() -> None:
             try:
                 result[0] = pytesseract.image_to_string(img, lang=self._ocr_language)
+                if not result[0].strip():
+                    # Default page-segmentation (psm 3) can return nothing at all on
+                    # an isolated crop with little surrounding context -- exactly the
+                    # shape of a picture/stamp/label region. psm 11 (sparse text,
+                    # no order) recovers text psm 3 misses entirely on these crops.
+                    result[0] = pytesseract.image_to_string(img, lang=self._ocr_language, config="--psm 11")
             except Exception as exc:
                 result[0] = f"[OCR error: {exc}]"
 
         t = threading.Thread(target=_run, daemon=True)
         t.start()
-        t.join(timeout=30)
+        # ponytail: large/dense pages can legitimately take minutes under Tesseract;
+        # a short timeout here silently drops content instead of erroring, which is
+        # worse than being slow. 10 min covers large scanned pages; timeout still
+        # reports rather than silently swallowing the page.
+        t.join(timeout=600)
+        if t.is_alive():
+            return "[OCR timeout: exceeded 600s]"
         return result[0].strip()

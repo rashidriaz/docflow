@@ -20,7 +20,7 @@ class TesseractOCRAdapter:
         pytesseract.pytesseract.tesseract_cmd = _setup_tesseract()
         self._lang = language
 
-    def convert(self, source_path: Path, output_path: Path) -> None:
+    def convert(self, source_path: Path, output_path: Path) -> Path:
         import threading
         import pytesseract
         from PIL import Image
@@ -29,11 +29,17 @@ class TesseractOCRAdapter:
 
         def _run() -> None:
             try:
-                result[0] = pytesseract.image_to_string(Image.open(source_path), lang=self._lang)
+                img = Image.open(source_path)
+                result[0] = pytesseract.image_to_string(img, lang=self._lang)
+                if not result[0].strip():
+                    result[0] = pytesseract.image_to_string(img, lang=self._lang, config="--psm 11")
             except Exception as exc:
                 result[0] = f"[OCR failed: {exc}]"
 
         t = threading.Thread(target=_run, daemon=True)
         t.start()
-        t.join(timeout=30)
+        t.join(timeout=600)
+        if t.is_alive():
+            result[0] = "[OCR timeout: exceeded 600s]"
         output_path.write_text(f"# {source_path.stem}\n\n{result[0].strip()}\n", encoding="utf-8")
+        return output_path

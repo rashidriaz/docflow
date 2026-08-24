@@ -11,11 +11,11 @@ class RoutingAdapter:
         self._docling = docling_adapter
         self._ocr = ocr_adapter
 
-    def convert(self, source_path: Path, output_path: Path) -> None:
+    def convert(self, source_path: Path, output_path: Path) -> Path:
         suffix = source_path.suffix.lower()
         if self._ocr is not None and suffix in IMAGE_EXTENSIONS:
-            self._ocr.convert(source_path, output_path)
+            return self._ocr.convert(source_path, output_path)
         elif suffix == ".pdf":
-            self._docling.convert(source_path, output_path)
+            return self._docling.convert(source_path, output_path)
         else:
-            self._md.convert(source_path, output_path)
+            return self._md.convert(source_path, output_path)

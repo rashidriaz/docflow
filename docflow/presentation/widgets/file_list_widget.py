@@ -139,7 +139,8 @@ class FileItemWidget(QWidget):
             self._action_btn.setVisible(False)
 
         if status == "done" and self._output_path:
-            self._open_btn.setText("Open MD")
+            ext = self._output_path.rsplit(".", 1)[-1].upper()
+            self._open_btn.setText(f"Open {ext}")
             self._open_btn.setToolTip(f"Open: {self._output_path}")
 
     def update_status(self, status: str, output_path: str = "", error: str = "") -> None:

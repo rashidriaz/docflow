@@ -57,10 +57,10 @@ class ConvertDocumentsUseCase:
         src = Path(source_path)
         out = output_dir / (src.stem + src.suffix + ".md")
         try:
-            self._converter.convert(src, out)
+            actual_out = self._converter.convert(src, out)
             return ConversionResultDTO(
                 source_path=source_path,
-                output_path=str(out),
+                output_path=str(actual_out),
                 success=True,
             )
         except Exception as exc:

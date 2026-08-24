@@ -80,8 +80,9 @@ def test_llm_null():
 # ── conversion (stub converter) ───────────────────────────────────────────────
 
 class _StubConverter:
-    def convert(self, source_path: Path, output_path: Path) -> None:
+    def convert(self, source_path: Path, output_path: Path) -> Path:
         output_path.write_text(f"# {source_path.name}", encoding="utf-8")
+        return output_path
 
 def test_conversion_use_case():
     with tempfile.TemporaryDirectory() as src_dir, \
