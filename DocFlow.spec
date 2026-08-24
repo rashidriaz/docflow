@@ -1,6 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-from PyInstaller.utils.hooks import copy_metadata
+from PyInstaller.utils.hooks import copy_metadata, collect_submodules
+
+# docling.models.plugins.defaults is loaded ONLY via pluggy's dynamic
+# entry_points-driven import (a string in dist-info, never a real `import`
+# statement anywhere in the codebase) -- PyInstaller's static analyzer walks
+# actual import statements reachable from main.py, so it can never discover
+# this module on its own, no matter what package metadata is bundled. That's
+# the actual cause of "No module named 'docling.models.plugins'" at runtime:
+# the entry point now resolves (metadata is bundled), but the module it
+# points at was never compiled into the app because nothing statically
+# imports it. collect_submodules forces the whole plugins subpackage in.
+docling_plugin_modules = collect_submodules('docling.models.plugins')
 
 # docling registers its own built-in OCR/picture-description/etc. model classes
 # through a setuptools entry point (importlib.metadata), not a plain import --
@@ -23,7 +34,7 @@ a = Analysis(
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\config', 'magika/config'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\docling_parse\pdf_resources', 'docling_parse/pdf_resources'),
     ] + docling_metadata,
-    hiddenimports=[],
+    hiddenimports=docling_plugin_modules,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
