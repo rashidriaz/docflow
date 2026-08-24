@@ -24,6 +24,7 @@ class ConversionWorker(QThread):
     progress  = pyqtSignal(object)    # ConversionProgressDTO
     finished_all = pyqtSignal(list)   # list[ConversionResultDTO]
     init_failed = pyqtSignal(str)     # converter construction raised
+    status = pyqtSignal(str)          # sub-file progress, e.g. "file.pdf: pages 21-40 of 64"
 
     def __init__(
         self,
@@ -52,5 +53,6 @@ class ConversionWorker(QThread):
             on_file_done=self.file_done.emit,
             on_progress=self.progress.emit,
             should_stop=lambda: self._cancel_requested,
+            on_status=self.status.emit,
         )
         self.finished_all.emit(results)

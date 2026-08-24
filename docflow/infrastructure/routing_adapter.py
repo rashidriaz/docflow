@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Callable
 
 from docflow.infrastructure.tesseract_adapter import IMAGE_EXTENSIONS
 
@@ -18,11 +19,16 @@ class RoutingAdapter:
         self._docling = docling_adapter
         self._ocr = ocr_adapter
 
-    def convert(self, source_path: Path, output_path: Path) -> Path:
+    def convert(
+        self,
+        source_path: Path,
+        output_path: Path,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> Path:
         suffix = source_path.suffix.lower()
         if self._ocr is not None and suffix in IMAGE_EXTENSIONS:
-            return self._ocr.convert(source_path, output_path)
+            return self._ocr.convert(source_path, output_path, on_progress)
         elif suffix in DOCLING_EXTENSIONS:
-            return self._docling.convert(source_path, output_path)
+            return self._docling.convert(source_path, output_path, on_progress)
         else:
-            return self._md.convert(source_path, output_path)
+            return self._md.convert(source_path, output_path, on_progress)

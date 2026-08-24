@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from typing import Callable
 
 IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".gif"})
 
@@ -20,7 +21,12 @@ class TesseractOCRAdapter:
         pytesseract.pytesseract.tesseract_cmd = _setup_tesseract()
         self._lang = language
 
-    def convert(self, source_path: Path, output_path: Path) -> Path:
+    def convert(
+        self,
+        source_path: Path,
+        output_path: Path,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> Path:
         import threading
         import pytesseract
         from PIL import Image

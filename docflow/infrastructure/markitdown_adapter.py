@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Callable
 
 from docflow.domain.ports.llm_port import ILLMProvider
 
@@ -27,7 +28,13 @@ class MarkItDownAdapter:
             enable_plugins=enable_plugins,
         )
 
-    def convert(self, source_path: Path, output_path: Path) -> Path:
+    def convert(
+        self,
+        source_path: Path,
+        output_path: Path,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> Path:
+        # JSON/XML convert in one shot; no sub-file progress to report.
         result = self._md.convert(str(source_path))
         output_path.write_text(result.text_content, encoding="utf-8")
         return output_path

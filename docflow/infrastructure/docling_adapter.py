@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Callable
 
 from docflow.infrastructure.tesseract_adapter import _setup_tesseract
 
@@ -71,12 +72,17 @@ class DoclingAdapter:
     # lower buys nothing.
     _PAGE_BATCH_SIZE = 20
 
-    def convert(self, source_path: Path, output_path: Path) -> Path:
+    def convert(
+        self,
+        source_path: Path,
+        output_path: Path,
+        on_progress: Callable[[str], None] | None = None,
+    ) -> Path:
         # Deliberately not wrapped in try/except: a conversion failure must
         # surface as a visible per-file error (use_case catches it), never a
         # silently skipped or partial page.
         if source_path.suffix.lower() == ".pdf":
-            html = self._convert_pdf_batched(source_path)
+            html = self._convert_pdf_batched(source_path, on_progress)
         else:
             result = self._converter.convert(str(source_path))
             doc = result.document
@@ -87,7 +93,7 @@ class DoclingAdapter:
         html_path.write_text(html, encoding="utf-8")
         return html_path
 
-    def _convert_pdf_batched(self, source_path: Path) -> str:
+    def _convert_pdf_batched(self, source_path: Path, on_progress: Callable[[str], None] | None) -> str:
         import pypdfium2 as pdfium
 
         pdf = pdfium.PdfDocument(str(source_path))
@@ -98,6 +104,12 @@ class DoclingAdapter:
         bodies = []
         for start in range(1, total_pages + 1, self._PAGE_BATCH_SIZE):
             end = min(start + self._PAGE_BATCH_SIZE - 1, total_pages)
+            # A real 64-page/1.1MB bank statement took 257s end to end with no
+            # feedback until fully done -- looked identical to a hang. Each
+            # batch already completes independently, so reporting here is
+            # free: it's the actual unit of work, not a fake progress tick.
+            if on_progress:
+                on_progress(f"{source_path.name}: pages {start}-{end} of {total_pages}")
             result = self._converter.convert(str(source_path), page_range=(start, end))
             doc = result.document
             if self._ocr_language:

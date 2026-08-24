@@ -20,6 +20,7 @@ class ConvertDocumentsUseCase:
         on_file_done: Callable[[ConversionResultDTO], None] | None = None,
         on_progress: Callable[[ConversionProgressDTO], None] | None = None,
         should_stop: Callable[[], bool] | None = None,
+        on_status: Callable[[str], None] | None = None,
     ) -> list[ConversionResultDTO]:
         output_dir = Path(request.output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -31,7 +32,7 @@ class ConvertDocumentsUseCase:
         # ponytail: single pool per run; per-user isolation not needed at this scale
         with ThreadPoolExecutor(max_workers=request.threads) as pool:
             futures = {
-                pool.submit(self._convert_one, src, output_dir): src
+                pool.submit(self._convert_one, src, output_dir, on_status): src
                 for src in request.source_paths
             }
             for future in as_completed(futures):
@@ -53,11 +54,16 @@ class ConvertDocumentsUseCase:
 
         return results
 
-    def _convert_one(self, source_path: str, output_dir: Path) -> ConversionResultDTO:
+    def _convert_one(
+        self,
+        source_path: str,
+        output_dir: Path,
+        on_status: Callable[[str], None] | None = None,
+    ) -> ConversionResultDTO:
         src = Path(source_path)
         out = output_dir / (src.stem + src.suffix + ".md")
         try:
-            actual_out = self._converter.convert(src, out)
+            actual_out = self._converter.convert(src, out, on_status)
             return ConversionResultDTO(
                 source_path=source_path,
                 output_path=str(actual_out),

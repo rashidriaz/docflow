@@ -445,6 +445,7 @@ class MainWindow(QMainWindow):
         worker.progress.connect(self._on_progress)
         worker.finished_all.connect(lambda results, w=worker: self._on_worker_finished(results, w))
         worker.init_failed.connect(lambda msg, w=worker, ps=paths: self._on_init_failed(msg, w, ps))
+        worker.status.connect(self._append_log)
         worker.start()
 
     def _on_init_failed(self, error_msg: str, worker: ConversionWorker, paths: list[str]) -> None:

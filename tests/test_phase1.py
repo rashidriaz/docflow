@@ -80,7 +80,7 @@ def test_llm_null():
 # ── conversion (stub converter) ───────────────────────────────────────────────
 
 class _StubConverter:
-    def convert(self, source_path: Path, output_path: Path) -> Path:
+    def convert(self, source_path: Path, output_path: Path, on_progress=None) -> Path:
         output_path.write_text(f"# {source_path.name}", encoding="utf-8")
         return output_path
 
