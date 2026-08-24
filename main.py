@@ -55,7 +55,6 @@ from docflow.infrastructure.json_settings_adapter import JsonSettingsAdapter
 from docflow.infrastructure.markitdown_adapter import MarkItDownAdapter
 from docflow.infrastructure.null_llm_adapter import NullLLMAdapter
 from docflow.infrastructure.routing_adapter import RoutingAdapter
-from docflow.infrastructure.tesseract_adapter import TesseractOCRAdapter
 from docflow.infrastructure.ollama_adapter import OllamaAdapter
 from docflow.presentation.app import DocFlowApp
 
@@ -74,8 +73,7 @@ def _build_convert_factory(
         ocr_lang = settings.ocr_language if settings.ocr_enabled else None
         md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
         docling_adapter = DoclingAdapter(ocr_language=ocr_lang)
-        ocr_adapter = TesseractOCRAdapter(settings.ocr_language) if settings.ocr_enabled else None
-        converter = RoutingAdapter(md_adapter, docling_adapter, ocr_adapter)
+        converter = RoutingAdapter(md_adapter, docling_adapter)
         return ConvertDocumentsUseCase(converter)
 
     return factory
