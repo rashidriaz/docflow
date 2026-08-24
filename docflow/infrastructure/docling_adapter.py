@@ -59,7 +59,9 @@ class DoclingAdapter:
         # was only ever pixels in the source, e.g. a scanned table) round-trips
         # as a real <table> here. Markdown can't represent that -- it only has
         # pipe-tables for content the exporter already parsed as a grid.
-        html = doc.export_to_html()
+        # formula_to_mathml=False: business documents don't have LaTeX formulas,
+        # and leaving it on pulls in latex2mathml's data file for no benefit.
+        html = doc.export_to_html(formula_to_mathml=False)
         html_path = output_path.with_suffix(".html")
         html_path.write_text(html, encoding="utf-8")
         return html_path

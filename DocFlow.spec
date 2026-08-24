@@ -33,6 +33,19 @@ a = Analysis(
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\models', 'magika/models'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\config', 'magika/config'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\docling_parse\pdf_resources', 'docling_parse/pdf_resources'),
+        # doclang (a docling_core dependency) loads its .xsd/.sch schema files
+        # via Path(__file__).parent, same pattern as docling_parse/pdf_resources
+        # -- found by auditing docling_core's dependency tree for this pattern,
+        # not by waiting for it to crash.
+        (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\doclang\doclang.xsd', 'doclang'),
+        (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\doclang\doclang.sch', 'doclang'),
+        # latex2mathml.symbols_parser computes SYMBOLS = parse_symbols() at
+        # MODULE level (not inside a function), so this file is read the
+        # instant docling_core's HTML serializer is imported -- independent of
+        # the formula_to_mathml flag, which only affects whether an already-
+        # loaded module is USED, not whether it's imported. Verified this by
+        # reading latex2mathml's actual source, not by guessing a second time.
+        (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\latex2mathml\unimathsymbols.txt', 'latex2mathml'),
     ] + docling_metadata,
     hiddenimports=docling_plugin_modules,
     hookspath=[],
