@@ -37,7 +37,14 @@ class DoclingAdapter:
         pipeline_options.do_table_structure = True
         pipeline_options.do_ocr = bool(ocr_language)
         pipeline_options.generate_picture_images = bool(ocr_language)
+        # images_scale defaults to 1.0 -- too low-res for Tesseract to read
+        # reliably (confirmed: garbled "ror code coder cl werkapace cabled"
+        # at 1.0 vs correct "error_code: codex_cli_workspace_disabled" at
+        # 2.0, on the same real image). 2.0 matches what the pre-docling
+        # pypdfium2-based extraction used; scale=3/4 tested identical to 2.0,
+        # so this isn't undershooting.
         if ocr_language:
+            pipeline_options.images_scale = 2.0
             pipeline_options.ocr_options = TesseractCliOcrOptions(
                 lang=[ocr_language], tesseract_cmd=_setup_tesseract()
             )
