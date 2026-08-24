@@ -54,24 +54,68 @@ class DoclingAdapter:
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)}
         )
 
+    # docling holds every page's/picture's rendered image for the WHOLE
+    # document in memory simultaneously (PictureItem.image is populated once,
+    # up front, for the entire doc -- not generated on demand per access) --
+    # measured 3.45GB peak RSS converting a 150-page/450-picture PDF that's
+    # only 8.5MB on disk. That's the real cause behind "large PDFs skip
+    # pages": it's heap exhaustion, not (only) the OCR timeout fixed earlier.
+    # Batching by page_range (which docling's own convert() supports) cut
+    # that to ~2.0GB on the same file by discarding each batch's
+    # DoclingDocument before the next one starts. Tested batch=5 vs batch=20
+    # on that same file: peak was identical either way (2028MB vs 2026MB) --
+    # the ~2GB remaining is a fixed floor from the loaded layout/table-
+    # structure model weights themselves (paid once, shared across batches
+    # and files), not from batch size. So 20 is picked for speed (fewer,
+    # bigger batches = less re-parse overhead per page), not memory: going
+    # lower buys nothing.
+    _PAGE_BATCH_SIZE = 20
+
     def convert(self, source_path: Path, output_path: Path) -> Path:
         # Deliberately not wrapped in try/except: a conversion failure must
         # surface as a visible per-file error (use_case catches it), never a
         # silently skipped or partial page.
-        result = self._converter.convert(str(source_path))
-        doc = result.document
-        if self._ocr_language:
-            self._fill_unread_pictures(doc)
-        # HTML instead of markdown: a table docling detects (including one that
-        # was only ever pixels in the source, e.g. a scanned table) round-trips
-        # as a real <table> here. Markdown can't represent that -- it only has
-        # pipe-tables for content the exporter already parsed as a grid.
-        # formula_to_mathml=False: business documents don't have LaTeX formulas,
-        # and leaving it on pulls in latex2mathml's data file for no benefit.
-        html = doc.export_to_html(formula_to_mathml=False)
+        if source_path.suffix.lower() == ".pdf":
+            html = self._convert_pdf_batched(source_path)
+        else:
+            result = self._converter.convert(str(source_path))
+            doc = result.document
+            if self._ocr_language:
+                self._fill_unread_pictures(doc)
+            html = doc.export_to_html(formula_to_mathml=False)
         html_path = output_path.with_suffix(".html")
         html_path.write_text(html, encoding="utf-8")
         return html_path
+
+    def _convert_pdf_batched(self, source_path: Path) -> str:
+        import pypdfium2 as pdfium
+
+        pdf = pdfium.PdfDocument(str(source_path))
+        total_pages = len(pdf)
+        pdf.close()
+
+        head = None
+        bodies = []
+        for start in range(1, total_pages + 1, self._PAGE_BATCH_SIZE):
+            end = min(start + self._PAGE_BATCH_SIZE - 1, total_pages)
+            result = self._converter.convert(str(source_path), page_range=(start, end))
+            doc = result.document
+            if self._ocr_language:
+                self._fill_unread_pictures(doc)
+            # HTML instead of markdown: a table docling detects (including one
+            # that was only ever pixels in the source, e.g. a scanned table)
+            # round-trips as a real <table> here. Markdown can't represent
+            # that -- it only has pipe-tables for content the exporter
+            # already parsed as a grid. formula_to_mathml=False: business
+            # documents don't have LaTeX formulas, and leaving it on pulls in
+            # latex2mathml's data file for no benefit.
+            batch_html = doc.export_to_html(formula_to_mathml=False)
+            if head is None:
+                head = batch_html.split("<body>", 1)[0]
+            bodies.append(batch_html.split("<body>", 1)[1].rsplit("</body>", 1)[0])
+            del doc, result  # let this batch's pictures/pages be freed before the next one starts
+
+        return f"{head}<body>{''.join(bodies)}</body></html>"
 
     def _fill_unread_pictures(self, doc) -> None:
         from docling_core.types.doc.labels import DocItemLabel
