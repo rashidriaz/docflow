@@ -269,6 +269,11 @@ class MainWindow(QMainWindow):
         self._progress = ProgressPanel()
         self._progress.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
+        self._clear_btn = QPushButton("Clear All")
+        self._clear_btn.setObjectName("ghost")
+        self._clear_btn.setEnabled(False)
+        self._clear_btn.clicked.connect(self._on_clear_all)
+
         self._cancel_btn = QPushButton("Stop All")
         self._cancel_btn.setObjectName("ghost")
         self._cancel_btn.setVisible(False)
@@ -280,6 +285,7 @@ class MainWindow(QMainWindow):
         self._convert_btn.clicked.connect(self._on_convert)
 
         layout.addWidget(self._progress, stretch=1)
+        layout.addWidget(self._clear_btn)
         layout.addWidget(self._cancel_btn)
         layout.addWidget(self._convert_btn)
         return frame
@@ -491,6 +497,16 @@ class MainWindow(QMainWindow):
     def _on_delete_selected(self) -> None:
         self._file_list.remove_selected()
 
+    def _on_clear_all(self) -> None:
+        if self._vm.is_converting:
+            return
+        self._vm.files = []
+        self._file_list.clear()
+        self._drop_zone.set_current_path("")
+        self._update_count_label()
+        self._update_convert_btn()
+        self._append_log("Cleared all files")
+
     def _on_cancel(self) -> None:
         self._append_log("Stopping all conversions…")
         for w in self._workers:
@@ -547,3 +563,4 @@ class MainWindow(QMainWindow):
         self._convert_btn.setText(
             f"Convert All ({count})" if count > 0 else "Convert All"
         )
+        self._clear_btn.setEnabled(bool(self._vm.files) and not self._vm.is_converting)
