@@ -6,9 +6,11 @@ from PyInstaller.utils.hooks import copy_metadata
 # through a setuptools entry point (importlib.metadata), not a plain import --
 # without the package's dist-info bundled, that lookup silently returns zero
 # classes when frozen and every factory.create_instance() call fails with
-# "No class found ... known classes are:" (empty). copy_metadata bundles the
+# "No class found ... known classes are:" (empty). The actual [docling] entry
+# point group lives in docling_slim's dist-info, NOT docling's own -- docling's
+# entry_points.txt only has its CLI console_scripts. copy_metadata bundles the
 # dist-info so entry_points() can actually find it at runtime.
-docling_metadata = copy_metadata('docling')
+docling_metadata = copy_metadata('docling') + copy_metadata('docling_slim')
 
 a = Analysis(
     ['main.py'],
