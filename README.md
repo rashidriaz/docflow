@@ -2,7 +2,8 @@
 
 A Windows desktop app that converts documents and images into clean, structured HTML — built to feed LLMs and RAG pipelines without wasting tokens on noise. Drop a folder or individual files onto it, click **Convert**, and get `.html` files with real `<table>` markup, not flattened guesswork.
 
-<video src="https://raw.githubusercontent.com/rashidriaz/docflow/docling-ocr-prototype/docs/demo.mp4" controls muted width="720" poster="https://raw.githubusercontent.com/rashidriaz/docflow/docling-ocr-prototype/docs/demo-poster.jpg"></video>
+[![DocFlow demo](docs/demo.gif)](docs/demo.mp4)
+<br/><sub>Click the demo for the full video with sound.</sub>
 
 <img width="1912" height="1133" alt="image" src="https://github.com/user-attachments/assets/a3cf8eb6-b9ec-4e24-94a7-1f484262428e" />
 
