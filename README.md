@@ -1,6 +1,8 @@
 # DocFlow
 
-A Windows desktop app that converts documents and images into clean, AI-readable Markdown. Drop a folder or individual files onto it, click **Convert**, and get `.md` files ready for LLMs, RAG pipelines, or just archiving.
+A Windows desktop app that converts documents and images into clean, structured HTML — built to feed LLMs and RAG pipelines without wasting tokens on noise. Drop a folder or individual files onto it, click **Convert**, and get `.html` files with real `<table>` markup, not flattened guesswork.
+
+<video src="https://raw.githubusercontent.com/rashidriaz/docflow/docling-ocr-prototype/docs/demo.mp4" controls muted width="720" poster="https://raw.githubusercontent.com/rashidriaz/docflow/docling-ocr-prototype/docs/demo-poster.jpg"></video>
 
 <img width="1912" height="1133" alt="image" src="https://github.com/user-attachments/assets/a3cf8eb6-b9ec-4e24-94a7-1f484262428e" />
 
@@ -9,10 +11,11 @@ A Windows desktop app that converts documents and images into clean, AI-readable
 
 ## What it does
 
-- Converts **PDF, DOCX, PPTX, XLSX, HTML, CSV, JSON, XML** to Markdown via [Microsoft MarkItDown](https://github.com/microsoft/markitdown)
-- Converts **images (PNG, JPG, BMP, TIFF, GIF)** to Markdown via [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) (bundled — nothing to install)
+- Converts **PDF, DOCX, PPTX, XLSX, HTML, CSV** via [docling](https://github.com/docling-project/docling) — real layout and table-structure analysis, not flat text extraction. A table docling detects, including one that started as pixels in a scan or photo, round-trips as an actual `<table>` — the shape an LLM can parse directly instead of re-deriving rows and columns from a wall of text.
+- Converts **standalone images (PNG, JPG, BMP, TIFF)** the same way — docling runs its full layout + table-structure + OCR pipeline on a photographed or scanned page, not just a flat OCR text dump
+- Converts **JSON/XML** to HTML via [Microsoft MarkItDown](https://github.com/microsoft/markitdown) (docling has no native backend for these)
 - Extracts and OCRs **images embedded inside DOCX and PPTX** files — scanned pages, screenshots, inserted pictures
-- OCRs **scanned PDFs** by rendering each page and running Tesseract on it
+- Handles **large scanned PDFs without exhausting memory** — converts in page batches instead of loading the whole document's rendered images at once
 - Optional **local LLM image captioning** via [Ollama](https://ollama.com) (LLaVA or any multimodal model)
 - Converts **multiple files in parallel** (configurable thread count)
 - Dark and light theme, drag-and-drop, per-file status, cancel mid-batch
@@ -35,12 +38,16 @@ No Python, no installer, no dependencies. Tesseract is bundled inside.
 
 | Type | Format | How |
 |------|--------|-----|
-| Documents | `.pdf` | MarkItDown (pdfminer text extraction) + Tesseract page render for scanned PDFs |
-| Documents | `.docx`, `.pptx` | MarkItDown text + Tesseract for embedded images |
-| Spreadsheets | `.xlsx`, `.xls` | MarkItDown |
-| Web | `.html`, `.htm` | MarkItDown |
-| Data | `.csv`, `.json`, `.xml` | MarkItDown |
-| Images | `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tiff`, `.tif`, `.gif` | Tesseract OCR |
+| Documents | `.pdf` | docling layout + table-structure analysis, batched by page; Tesseract OCR for scanned pages |
+| Documents | `.docx`, `.pptx` | docling text + structure; Tesseract for embedded images |
+| Spreadsheets | `.xlsx`, `.xls` | docling |
+| Web | `.html`, `.htm` | docling |
+| Data | `.csv` | docling |
+| Data | `.json`, `.xml` | MarkItDown (no docling backend for these) |
+| Images | `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tiff`, `.tif` | docling's layout + table-structure + OCR pipeline |
+| Images | `.gif` | MarkItDown (no docling image backend for this format) |
+
+Every path above outputs `.html`, not Markdown — that's what lets a detected table survive as a real `<table>` instead of degrading into flat text.
 
 ---
 
@@ -53,7 +60,7 @@ No Python, no installer, no dependencies. Tesseract is bundled inside.
 3. Drag a folder or individual files onto the drop zone — or click the drop zone to browse
 4. Select which files to convert (all selected by default)
 5. Click **Convert All** or right-click a single file → **Convert**
-6. `.md` files appear in the output folder
+6. `.html` files appear in the output folder
 
 ### Filtering
 
@@ -75,7 +82,7 @@ Open **⚙ Settings** from the header.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Output folder | *(none)* | Where `.md` files are written |
+| Output folder | *(none)* | Where `.html` files are written |
 | Threads | 4 | Files converted in parallel |
 | OCR | Enabled, `eng` | Language code(s) passed to Tesseract. Use `+` for multiple: `eng+fra` |
 | Image mode | Off | Set to **Ollama** to use a local multimodal LLM for image descriptions instead of OCR |
@@ -104,7 +111,7 @@ Common codes: `ara` (Arabic), `fra` (French), `deu` (German), `zho_sim` (Chinese
 
 ## Ollama / local LLM image captioning
 
-Instead of OCR, DocFlow can send images to a local Ollama model for a natural-language description.
+DocFlow can send images to a local Ollama model for a natural-language description instead of OCR.
 
 1. Install [Ollama](https://ollama.com) and pull a multimodal model:
    ```
@@ -113,7 +120,7 @@ Instead of OCR, DocFlow can send images to a local Ollama model for a natural-la
 2. In DocFlow Settings → Image Mode → **Ollama**
 3. Set the endpoint (`http://localhost:11434/v1`) and model name (`llava`)
 
-This replaces Tesseract for image files. For embedded images inside DOCX/PPTX, Tesseract is always used regardless of this setting.
+> **Known gap:** since PDF/DOCX/PPTX/standalone images now route through docling (Tesseract-only OCR, no LLM wiring), this setting currently has no effect there — it's only reachable by MarkItDown's JSON/XML fallback path, which has no images to describe. Tracked as a follow-up; Image Mode is effectively inert until docling's picture-description pipeline is wired to the Ollama provider.
 
 ---
 
@@ -167,9 +174,10 @@ docflow/
 │   ├── llm/              # ConfigureLLMUseCase
 │   └── settings/         # LoadSettingsUseCase, SaveSettingsUseCase
 ├── infrastructure/       # Concrete adapters
-│   ├── markitdown_adapter.py   # MarkItDown + embedded-image OCR
-│   ├── tesseract_adapter.py    # Standalone image → text
-│   ├── routing_adapter.py      # Routes images vs documents
+│   ├── docling_adapter.py      # docling: layout + table-structure + OCR, batched PDF pages
+│   ├── markitdown_adapter.py   # MarkItDown fallback for JSON/XML, rendered to HTML
+│   ├── tesseract_adapter.py    # Shared bundled-tesseract.exe setup (used by docling_adapter)
+│   ├── routing_adapter.py      # Routes docling-native formats vs markItDown fallback
 │   ├── ollama_adapter.py       # Local LLM via Ollama
 │   ├── null_llm_adapter.py     # No-op LLM (OCR-only mode)
 │   └── json_settings_adapter.py

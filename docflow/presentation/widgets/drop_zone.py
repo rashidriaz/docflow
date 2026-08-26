@@ -1,7 +1,7 @@
 import os
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QMouseEvent
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 from PyQt6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -28,7 +28,6 @@ class DropZone(QFrame):
         super().__init__(parent)
         self.setObjectName("drop_zone")
         self.setAcceptDrops(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._setup_ui()
         self._set_compact(False)
 
@@ -48,17 +47,28 @@ class DropZone(QFrame):
         self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._icon.setStyleSheet("font-size: 28px; background: transparent;")
 
-        hint = QLabel("Click to browse files, or drop files / a folder here")
+        hint = QLabel("Drop files or a folder here, or use the buttons below")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint.setObjectName("muted")
 
-        browse_btn = QPushButton("Browse…")
-        browse_btn.setFixedWidth(120)
-        browse_btn.clicked.connect(self._on_browse)
+        btn_row = QHBoxLayout()
+        btn_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        btn_row.setSpacing(8)
+
+        browse_folder_btn = QPushButton("Browse Folder")
+        browse_folder_btn.setFixedWidth(130)
+        browse_folder_btn.clicked.connect(self._on_browse_folder)
+
+        browse_files_btn = QPushButton("Add Files…")
+        browse_files_btn.setFixedWidth(110)
+        browse_files_btn.clicked.connect(self._on_browse_files)
+
+        btn_row.addWidget(browse_folder_btn)
+        btn_row.addWidget(browse_files_btn)
 
         full_layout.addWidget(self._icon)
         full_layout.addWidget(hint)
-        full_layout.addWidget(browse_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+        full_layout.addLayout(btn_row)
 
         # ── Compact mode ──────────────────────────────────────────
         self._compact_widget = QWidget()
@@ -75,14 +85,20 @@ class DropZone(QFrame):
         self._path_label.setStyleSheet("font-size: 12px; background: transparent;")
         self._path_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
-        add_btn = QPushButton("Add More…")
-        add_btn.setObjectName("ghost")
-        add_btn.setFixedHeight(28)
-        add_btn.clicked.connect(self._on_browse)
+        add_files_btn = QPushButton("Add Files")
+        add_files_btn.setObjectName("ghost")
+        add_files_btn.setFixedHeight(28)
+        add_files_btn.clicked.connect(self._on_browse_files)
+
+        change_btn = QPushButton("Change")
+        change_btn.setObjectName("ghost")
+        change_btn.setFixedHeight(28)
+        change_btn.clicked.connect(self._on_browse_folder)
 
         compact_layout.addWidget(folder_icon)
         compact_layout.addWidget(self._path_label)
-        compact_layout.addWidget(add_btn)
+        compact_layout.addWidget(add_files_btn)
+        compact_layout.addWidget(change_btn)
 
         outer.addWidget(self._full_widget)
         outer.addWidget(self._compact_widget)
@@ -104,15 +120,15 @@ class DropZone(QFrame):
             self.setProperty("compact", False)
         self.style().polish(self)
 
-    def _on_browse(self) -> None:
+    def _on_browse_folder(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Select Folder")
+        if path:
+            self.folder_selected.emit(path)
+
+    def _on_browse_files(self) -> None:
         files, _ = QFileDialog.getOpenFileNames(self, "Select Files", filter=_FILE_FILTER)
         if files:
             self.files_selected.emit(files)
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            self._on_browse()
-        super().mousePressEvent(event)
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls():

@@ -37,6 +37,13 @@ if (-not (Test-Path $tesseractExe)) {
     Write-Host "Tesseract already present." -ForegroundColor Gray
 }
 
+# ── Arabic language pack ────────────────────────────────────────────────────────
+$araData = Join-Path $tesseractDir "tessdata\ara.traineddata"
+if (-not (Test-Path $araData)) {
+    Write-Host "Downloading Arabic tessdata..." -ForegroundColor Cyan
+    Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata_fast/raw/main/ara.traineddata" -OutFile $araData
+}
+
 # ── Python deps ───────────────────────────────────────────────────────────────
 Write-Host "Installing Python dependencies..." -ForegroundColor Cyan
 pip install -r requirements.txt --quiet

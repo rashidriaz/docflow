@@ -81,7 +81,9 @@ class FileItemWidget(QWidget):
 
         self._open_btn = QPushButton("Open")
         self._open_btn.setObjectName("ghost")
-        self._open_btn.setFixedWidth(52)
+        # Not setFixedWidth: the label becomes "Open <EXT>" once a file is
+        # done (e.g. "Open HTML"), which a width sized for "Open" clips.
+        self._open_btn.setMinimumWidth(52)
         self._open_btn.setFixedHeight(26)
         self._open_btn.setToolTip("Open source file")
         self._open_btn.clicked.connect(self._on_open)
@@ -139,7 +141,8 @@ class FileItemWidget(QWidget):
             self._action_btn.setVisible(False)
 
         if status == "done" and self._output_path:
-            self._open_btn.setText("Open MD")
+            ext = self._output_path.rsplit(".", 1)[-1].upper()
+            self._open_btn.setText(f"Open {ext}")
             self._open_btn.setToolTip(f"Open: {self._output_path}")
 
     def update_status(self, status: str, output_path: str = "", error: str = "") -> None:

@@ -19,6 +19,24 @@ def _thread_excepthook(args):
         f.write(f"\n--- Thread exception in {args.thread} ---\n{msg}")
 
 threading.excepthook = _thread_excepthook
+
+if sys.platform == "win32":
+    import subprocess
+
+    # docling's own TesseractOcrCliModel shells out via raw subprocess.Popen/run
+    # with no console suppression (unlike pytesseract, which already sets
+    # STARTF_USESHOWWINDOW/SW_HIDE) -- every OCR call it makes flashes a console
+    # window on a windowed (console=False) build. Patching Popen process-wide is
+    # the standard fix for this class of bug: it silences any subprocess call
+    # from any library, not just the ones we can edit.
+    _original_popen_init = subprocess.Popen.__init__
+
+    def _popen_init_no_window(self, *args, **kwargs):
+        kwargs.setdefault("creationflags", subprocess.CREATE_NO_WINDOW)
+        _original_popen_init(self, *args, **kwargs)
+
+    subprocess.Popen.__init__ = _popen_init_no_window
+
 from typing import Callable
 
 from PyQt6.QtCore import Qt
@@ -32,11 +50,11 @@ from docflow.features.llm.dtos import LLMConfigDTO
 from docflow.features.llm.use_case import ConfigureLLMUseCase
 from docflow.features.settings.dtos import SettingsDTO
 from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettingsUseCase
+from docflow.infrastructure.docling_adapter import DoclingAdapter
 from docflow.infrastructure.json_settings_adapter import JsonSettingsAdapter
 from docflow.infrastructure.markitdown_adapter import MarkItDownAdapter
 from docflow.infrastructure.null_llm_adapter import NullLLMAdapter
 from docflow.infrastructure.routing_adapter import RoutingAdapter
-from docflow.infrastructure.tesseract_adapter import TesseractOCRAdapter
 from docflow.infrastructure.ollama_adapter import OllamaAdapter
 from docflow.presentation.app import DocFlowApp
 
@@ -53,11 +71,9 @@ def _build_convert_factory(
             )
         )
         ocr_lang = settings.ocr_language if settings.ocr_enabled else None
-        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins, ocr_language=ocr_lang)
-        if settings.ocr_enabled:
-            converter = RoutingAdapter(md_adapter, TesseractOCRAdapter(settings.ocr_language))
-        else:
-            converter = md_adapter
+        md_adapter = MarkItDownAdapter(llm_provider, settings.enable_plugins)
+        docling_adapter = DoclingAdapter(ocr_language=ocr_lang)
+        converter = RoutingAdapter(md_adapter, docling_adapter)
         return ConvertDocumentsUseCase(converter)
 
     return factory
@@ -96,7 +112,44 @@ def _build_app_icon() -> QIcon:
     return QIcon(px)
 
 
+def _headless_convert(source: str, output_dir: str, result_path: str) -> None:
+    """Diagnostic-only entry point: run one real conversion through the exact
+    production wiring, with no GUI, and write the result to result_path as
+    JSON. Exists so the actual compiled build can be verified end-to-end
+    (`DocFlow.exe --headless-convert <src> <out_dir> <result.json>`) without
+    a human clicking through the GUI -- a windowed (console=False) build has
+    nowhere else for output to go.
+    """
+    import json
+
+    from docflow.features.conversion.dtos import ConversionRequestDTO
+
+    null_llm = NullLLMAdapter()
+    configure_llm = ConfigureLLMUseCase(null_provider=null_llm, ollama_provider_factory=OllamaAdapter)
+    settings = SettingsDTO(output_dir=output_dir, ocr_enabled=True, ocr_language="eng")
+    use_case = _build_convert_factory(configure_llm)(settings)
+    request = ConversionRequestDTO(source_paths=[source], output_dir=output_dir, threads=1)
+    try:
+        results = use_case.execute(request)
+        payload = [
+            {
+                "source_path": r.source_path,
+                "output_path": r.output_path,
+                "success": r.success,
+                "error_message": r.error_message,
+            }
+            for r in results
+        ]
+    except Exception:
+        payload = {"fatal_error": traceback.format_exc()}
+    Path(result_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
 def main() -> None:
+    if len(sys.argv) >= 5 and sys.argv[1] == "--headless-convert":
+        _headless_convert(sys.argv[2], sys.argv[3], sys.argv[4])
+        return
+
     settings_repo = JsonSettingsAdapter()
     load_settings = LoadSettingsUseCase(settings_repo)
     save_settings = SaveSettingsUseCase(settings_repo)
