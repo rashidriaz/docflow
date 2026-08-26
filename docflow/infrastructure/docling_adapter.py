@@ -94,7 +94,12 @@ class DoclingAdapter:
             doc = result.document
             if self._ocr_language:
                 self._fill_unread_pictures(doc)
-            html = doc.export_to_html(formula_to_mathml=False)
+            # html_head='': docling's default head embeds a multi-KB <style>
+            # block (measured: ~1150 extra tokens on a 5-row table, cl100k_base)
+            # that serves human-facing viewing, not AI ingestion -- this
+            # adapter's whole point. Dropping it keeps the <table> markup,
+            # which is the actual payload.
+            html = doc.export_to_html(formula_to_mathml=False, html_head="")
         html_path = output_path.with_suffix(".html")
         html_path.write_text(html, encoding="utf-8")
         return html_path
@@ -120,14 +125,20 @@ class DoclingAdapter:
             doc = result.document
             if self._ocr_language:
                 self._fill_unread_pictures(doc)
-            # HTML instead of markdown: a table docling detects (including one
-            # that was only ever pixels in the source, e.g. a scanned table)
-            # round-trips as a real <table> here. Markdown can't represent
-            # that -- it only has pipe-tables for content the exporter
-            # already parsed as a grid. formula_to_mathml=False: business
+            # HTML instead of markdown: docling's own markdown export
+            # already gets simple tables right (same table-structure model
+            # either way) -- HTML earns its place specifically on merged/
+            # spanned cells, which pipe-table syntax cannot represent at all.
+            # Verified: a table with one cell spanning 4 columns round-trips
+            # as <td colspan="4"> in HTML; the same table exported to
+            # markdown silently duplicates that one value into all 4 plain
+            # cells, which reads as 4 independent values instead of 1 -- a
+            # real data-corruption risk on subtotal/grand-total rows, not
+            # just a formatting difference. formula_to_mathml=False: business
             # documents don't have LaTeX formulas, and leaving it on pulls in
-            # latex2mathml's data file for no benefit.
-            batch_html = doc.export_to_html(formula_to_mathml=False)
+            # latex2mathml's data file for no benefit. html_head='': see the
+            # comment on the non-batched branch above -- same token-bloat fix.
+            batch_html = doc.export_to_html(formula_to_mathml=False, html_head="")
             if head is None:
                 head = batch_html.split("<body>", 1)[0]
             bodies.append(batch_html.split("<body>", 1)[1].rsplit("</body>", 1)[0])
