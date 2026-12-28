@@ -12,3 +12,6 @@ vendor/
 build_out.txt
 *.zip
 brag-output*/
+app_*.log
+node_modules/
+*.tsbuildinfo

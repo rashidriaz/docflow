@@ -4,7 +4,7 @@ from docflow.features.conversion.use_case import ConvertDocumentsUseCase
 from docflow.features.file_browser.use_case import ScanFolderUseCase
 from docflow.features.settings.dtos import SettingsDTO
 from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettingsUseCase
-from docflow.presentation.main_window import MainWindow
+from docflow.presentation.web_main_window import MainWindow
 
 
 class DocFlowApp:

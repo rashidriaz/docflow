@@ -1,0 +1,788 @@
+/* ---- Layout shell ---- */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 var(--space-5);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--glass-border);
+  position: relative;
+  z-index: 2;
+}
+
+.header-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(165deg, var(--accent-strong), var(--accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 6px 16px -6px var(--accent-wash);
+}
+
+.header-title {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.header-spacer {
+  flex: 1;
+}
+
+.main-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Destination bar ---- */
+
+.destination {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-card);
+  flex-shrink: 0;
+}
+
+.destination-icon {
+  color: var(--label-tertiary);
+  flex-shrink: 0;
+  display: flex;
+}
+
+.destination-label {
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--label-tertiary);
+}
+
+.destination-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.destination-path.unset {
+  color: var(--label-tertiary);
+  font-style: italic;
+}
+
+/* ---- Intake card (dropzone + list), one glass panel ---- */
+
+.intake-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.dropzone {
+  flex-shrink: 0;
+  margin: var(--space-4);
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--glass-border-strong);
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  transition:
+    border-color var(--dur-med) var(--ease-out),
+    background var(--dur-med) var(--ease-out),
+    transform var(--dur-med) var(--ease-spring);
+}
+
+.dropzone.drag-active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  transform: scale(1.01);
+}
+
+.dropzone-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-strong);
+  background: var(--accent-wash);
+}
+
+.dropzone-title {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.dropzone-hint {
+  font-size: var(--text-caption);
+  color: var(--label-tertiary);
+}
+
+.dropzone-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.dropzone-compact {
+  flex-shrink: 0;
+  margin: var(--space-4) var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+}
+
+.dropzone-compact-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.filter-count {
+  font-size: var(--text-caption);
+  color: var(--label-tertiary);
+  white-space: nowrap;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 190px;
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  color: var(--label-tertiary);
+}
+.search-field input {
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--label-primary);
+  font-size: var(--text-caption);
+  width: 100%;
+}
+.search-field input::placeholder {
+  color: var(--label-quaternary);
+}
+
+.file-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  padding: var(--space-6);
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--glass-fill);
+  border: 1px solid transparent;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.file-row:hover {
+  background: var(--glass-fill-hover);
+  border-color: var(--glass-border);
+}
+.file-row.is-converting {
+  border-color: var(--accent-wash);
+}
+
+.checkbox {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  border: 1.5px solid var(--glass-border-strong);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.checkbox.checked {
+  background: linear-gradient(165deg, var(--accent-strong), var(--accent));
+  border-color: transparent;
+  color: #fff;
+}
+
+.file-ext-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--glass-fill-raised);
+  color: var(--label-secondary);
+}
+
+.file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-sub {
+  font-size: var(--text-micro);
+  color: var(--label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+.file-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  opacity: 0;
+  transform: translateX(4px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.file-row:hover .file-row-actions,
+.file-row:focus-within .file-row-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.icon-btn:hover {
+  background: var(--glass-fill-hover);
+  color: var(--label-primary);
+}
+.icon-btn.danger:hover {
+  background: var(--danger-wash);
+  color: var(--danger);
+}
+.icon-btn.accent:hover {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+/* Converting pulse on the ext chip -- a quiet "still working" heartbeat. */
+.file-ext-chip.pulsing {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-wash);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+/* ---- Action bar ---- */
+
+.action-bar {
+  flex-shrink: 0;
+  margin: var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+}
+
+.progress-block {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  transition: width var(--dur-med) var(--ease-out);
+}
+
+.progress-fill.idle {
+  background: var(--glass-border-strong);
+}
+
+.progress-text {
+  font-size: var(--text-caption);
+  color: var(--label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.progress-text.live {
+  color: var(--label-primary);
+  font-feature-settings: "tnum";
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ---- Log drawer ---- */
+
+.log-toggle {
+  position: fixed;
+  right: var(--space-5);
+  bottom: calc(86px + var(--space-3));
+  z-index: 10;
+}
+
+.log-drawer {
+  position: fixed;
+  right: var(--space-5);
+  bottom: 86px;
+  width: 360px;
+  max-height: 320px;
+  z-index: 9;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.log-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--glass-border);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.log-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--label-secondary);
+}
+
+/* ---- Overlays (settings sheet / welcome) ---- */
+
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in var(--dur-med) var(--ease-out) both;
+}
+.overlay-backdrop.closing {
+  animation: fade-in var(--dur-med) var(--ease-out) both reverse;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet {
+  width: 440px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 80px);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  animation: bloom-in var(--dur-slow) var(--ease-spring) both;
+}
+.sheet.closing {
+  animation: bloom-out var(--dur-med) var(--ease-out) both;
+}
+@keyframes bloom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+    filter: blur(10px) brightness(1.5);
+  }
+  60% {
+    filter: blur(0) brightness(1.1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) brightness(1);
+  }
+}
+@keyframes bloom-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) brightness(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+    filter: blur(10px) brightness(1.5);
+  }
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.sheet-title {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.sheet-body {
+  padding: var(--space-5);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-card {
+  /* No backdrop-filter here (unlike .glass): it would make each card its
+     own stacking context, trapping an open dropdown's z-index inside its
+     own card -- a later sibling card would then paint over the dropdown
+     panel regardless of z-index, which is exactly the bug this caused. */
+  border-radius: var(--radius-card);
+  padding: var(--space-1);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--glass-border);
+}
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.info-tip {
+  display: inline-flex;
+  color: var(--label-tertiary);
+  cursor: help;
+}
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--accent);
+}
+
+.info-tooltip {
+  /* Portaled to document.body, positioned via inline top/left (computed
+     from the icon's rect and clamped to stay inside the viewport/modal
+     with a margin, so it never pokes past the modal's edge). No
+     backdrop-filter, same reason as .dropdown-panel: a solid background
+     needs no blur, and the blur recompute is what flickered in the
+     desktop app's transparent window. */
+  position: fixed;
+  width: 240px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--text-micro);
+  font-weight: 400;
+  color: var(--tooltip-text);
+  line-height: 1.4;
+  z-index: 70;
+  background: var(--tooltip-bg);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+}
+
+.settings-row-hint {
+  font-size: var(--text-micro);
+  color: var(--label-tertiary);
+  margin-top: 2px;
+}
+
+.toggle {
+  width: 42px;
+  height: 25px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-border-strong);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.toggle.on {
+  background: var(--accent);
+}
+.toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.toggle.on .toggle-knob {
+  transform: translateX(17px);
+}
+
+.select-input,
+.text-input {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  color: var(--label-primary);
+  font-size: var(--text-caption);
+  outline: none;
+}
+/* The <select> popup is drawn by the OS/browser, not by this stylesheet's
+   glass system -- it needs its own solid (non-translucent) colors, since
+   color-scheme alone isn't honored by every render path. */
+.select-input option {
+  background: var(--bg-base-2);
+  color: var(--label-primary);
+}
+.text-input {
+  width: 180px;
+}
+
+/* ---- Custom dropdown (replaces native <select> so the popup is never
+   OS/browser-drawn -- it's a themed div, so it always matches dark/light
+   regardless of render path). ---- */
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 140px;
+  cursor: pointer;
+}
+.dropdown-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--label-tertiary);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.dropdown-chevron.open {
+  transform: rotate(180deg);
+}
+.dropdown-panel {
+  /* Portaled to document.body, positioned via inline top/left/minWidth
+     computed from the trigger's rect. This is required, not cosmetic: each
+     .settings-card has its own stacking context (backdrop-filter), so an
+     absolutely-positioned panel nested inside one can never out-z-index a
+     later sibling card no matter how high its z-index is -- confirmed by
+     screenshot, the panel rendered UNDER the next card's controls. Portaling
+     escapes every ancestor's stacking context entirely. It also keeps a
+     long option list from stretching the settings sheet's own scroll area
+     (max-height + this element's own overflow-y handles that instead).
+     No backdrop-filter (unlike .glass-raised): the background is already
+     solid, so the blur bought nothing, and recomputing a full-screen blur
+     on every mount/unmount caused the open/close flicker in the desktop
+     app's transparent (Acrylic) window. */
+  position: fixed;
+  z-index: 100;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--dropdown-panel-bg);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-raised);
+}
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--label-primary);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  text-align: left;
+}
+.dropdown-option:hover {
+  background: var(--glass-fill);
+}
+.dropdown-option.selected {
+  color: var(--accent);
+}
+
+/* ---- Welcome overlay ---- */
+
+.welcome-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, var(--accent-strong), var(--accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 22px;
+  margin: 0 auto var(--space-4);
+  box-shadow: var(--shadow-card);
+}
+
+.welcome-body {
+  text-align: center;
+  padding: var(--space-7) var(--space-6) var(--space-6);
+}
+
+.welcome-title {
+  font-size: var(--text-title);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.welcome-copy {
+  font-size: var(--text-body);
+  color: var(--label-secondary);
+  margin-bottom: var(--space-6);
+  line-height: 1.5;
+}

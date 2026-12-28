@@ -21,6 +21,23 @@ def _thread_excepthook(args):
 threading.excepthook = _thread_excepthook
 
 if sys.platform == "win32":
+    import ctypes
+
+    # Running via `python main.py`, Windows taskbars the window under
+    # python.exe's own icon regardless of setWindowIcon -- an explicit
+    # AppUserModelID is what makes Windows treat this as its own app.
+    # argtypes/restype must be set explicitly: without them, ctypes' default
+    # guess for how to marshal the Python str can produce a stdcall
+    # stack-frame mismatch and crash the process outright (seen as exit code
+    # -2147483645 / STATUS_BREAKPOINT) rather than raising a catchable error.
+    try:
+        _set_app_id = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
+        _set_app_id.argtypes = [ctypes.c_wchar_p]
+        _set_app_id.restype = ctypes.c_long
+        _set_app_id(ctypes.c_wchar_p("DocFlow.DesktopApp"))
+    except OSError:
+        pass
+
     import subprocess
 
     # docling's own TesseractOcrCliModel shells out via raw subprocess.Popen/run
@@ -39,9 +56,6 @@ if sys.platform == "win32":
 
 from typing import Callable
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QBrush, QColor, QFont, QIcon, QPainter, QPixmap
-from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import QApplication
 
 from docflow.features.conversion.use_case import ConvertDocumentsUseCase
@@ -56,7 +70,9 @@ from docflow.infrastructure.markitdown_adapter import MarkItDownAdapter
 from docflow.infrastructure.null_llm_adapter import NullLLMAdapter
 from docflow.infrastructure.routing_adapter import RoutingAdapter
 from docflow.infrastructure.ollama_adapter import OllamaAdapter
+from docflow.infrastructure.system_theme import detect_system_theme
 from docflow.presentation.app import DocFlowApp
+from docflow.presentation.app_icon import build_app_icon
 
 
 def _build_convert_factory(
@@ -77,39 +93,6 @@ def _build_convert_factory(
         return ConvertDocumentsUseCase(converter)
 
     return factory
-
-
-def _build_app_icon() -> QIcon:
-    """Multi-resolution icon from SVG for crisp rendering on all DPI and taskbar."""
-    svg = Path(__file__).parent / "resources" / "logo.svg"
-    if svg.exists():
-        renderer = QSvgRenderer(str(svg))
-        if renderer.isValid():
-            icon = QIcon()
-            for size in (16, 24, 32, 48, 64, 128, 256):
-                px = QPixmap(size, size)
-                px.fill(Qt.GlobalColor.transparent)
-                p = QPainter(px)
-                p.setRenderHint(QPainter.RenderHint.Antialiasing)
-                renderer.render(p)
-                p.end()
-                icon.addPixmap(px)
-            return icon
-
-    # Fallback: draw "DF" rounded-rect in accent colour
-    px = QPixmap(64, 64)
-    px.fill(Qt.GlobalColor.transparent)
-    p = QPainter(px)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setBrush(QBrush(QColor("#6079F8")))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.drawRoundedRect(0, 0, 64, 64, 14, 14)
-    p.setPen(QColor("#FFFFFF"))
-    f = QFont("Segoe UI", 22, QFont.Weight.Bold)
-    p.setFont(f)
-    p.drawText(px.rect(), Qt.AlignmentFlag.AlignCenter, "DF")
-    p.end()
-    return QIcon(px)
 
 
 def _headless_convert(source: str, output_dir: str, result_path: str) -> None:
@@ -151,7 +134,7 @@ def main() -> None:
         return
 
     settings_repo = JsonSettingsAdapter()
-    load_settings = LoadSettingsUseCase(settings_repo)
+    load_settings = LoadSettingsUseCase(settings_repo, detect_system_theme=detect_system_theme)
     save_settings = SaveSettingsUseCase(settings_repo)
 
     null_llm = NullLLMAdapter()
@@ -162,7 +145,7 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("DocFlow")
-    app.setWindowIcon(_build_app_icon())
+    app.setWindowIcon(build_app_icon())
 
     window = DocFlowApp.create_window(
         scan_use_case=ScanFolderUseCase(),

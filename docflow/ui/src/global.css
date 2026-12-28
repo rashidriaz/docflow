@@ -1,0 +1,255 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  /* Chromium paints white by default where nothing else sets a color --
+     opaque white here would hide the translucent OS window underneath it
+     (see windows_backdrop.py) even before .app-root's own fill is applied. */
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  color: var(--label-primary);
+  overflow: hidden; /* the app is one fixed-viewport window, not a scrolling page */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Base wash -- two soft radial color fields behind everything, the "rich
+   dark transparent" backdrop every glass panel reads against. Fixed, not
+   scrolled, so glass blur always has something alive to sample. */
+.app-root {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base-1);
+}
+
+.app-root::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  background:
+    radial-gradient(60% 50% at 18% 8%, var(--bg-wash-a), transparent 60%),
+    radial-gradient(50% 45% at 88% 92%, var(--bg-wash-b), transparent 60%),
+    radial-gradient(70% 60% at 50% 50%, var(--bg-wash-c, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-base-1), var(--bg-base-2));
+  pointer-events: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent-wash);
+}
+
+/* Ink-spread theme toggle (see viewTransition.ts): disable the API's
+   default cross-fade so only our clip-path circle animation plays, and
+   keep the new theme's snapshot painted above the old one so the circle
+   reveals it rather than blending. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}
+::view-transition-old(root) {
+  z-index: 0;
+}
+
+/* Thin, glassy scrollbars -- the system default breaks the material. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--glass-border-strong);
+  border-radius: var(--radius-pill);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- Shared primitives ---- */
+
+.glass {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+}
+
+.glass-raised {
+  background: var(--glass-fill-raised);
+  border: 1px solid var(--glass-border-strong);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--shadow-raised);
+}
+
+.label-primary {
+  color: var(--label-primary);
+}
+.label-secondary {
+  color: var(--label-secondary);
+}
+.label-tertiary {
+  color: var(--label-tertiary);
+}
+
+.section-label {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--label-tertiary);
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 34px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  color: var(--label-primary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+  background: var(--glass-fill-hover);
+  border-color: var(--glass-border-strong);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.btn-accent {
+  background: linear-gradient(165deg, var(--accent-strong), var(--accent));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--accent-ink);
+  box-shadow:
+    0 10px 24px -10px var(--accent-wash),
+    0 1px 0 rgba(255, 255, 255, 0.25) inset;
+}
+.btn-accent:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn-accent:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.btn-danger {
+  color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-wash);
+  border-color: var(--danger);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pill-ready {
+  background: var(--glass-fill);
+  color: var(--label-secondary);
+  border: 1px solid var(--glass-border);
+}
+.pill-converting {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+  border: 1px solid transparent;
+}
+.pill-done {
+  background: var(--success-wash);
+  color: var(--success);
+  border: 1px solid transparent;
+}
+.pill-error {
+  background: var(--danger-wash);
+  color: var(--danger);
+  border: 1px solid transparent;
+}
+
+/* Entrance transitions: mount with a lift+fade, consistent app-wide. */
+.enter {
+  animation: rise var(--dur-slow) var(--ease-spring) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Keyboard-focus visibility: outline only shows for keyboard nav (:focus-visible),
+   not on mouse click, so it doesn't compete with the mouse-driven spotlight/press
+   effects used throughout -- but every interactive element still gets one. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}

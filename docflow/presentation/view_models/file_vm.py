@@ -12,6 +12,9 @@ class FileViewModel:
     status: str          # "ready" | "converting" | "done" | "error"
     error_message: str = ""
     selected: bool = True
+    output_path: str = ""
+    started_at: int | None = None   # epoch ms, set when conversion starts
+    finished_at: int | None = None  # epoch ms, set when it's done/errored
 
 
 def _format_size(size_bytes: int) -> str:

@@ -1,0 +1,179 @@
+/* DocFlow design tokens -- macOS/Cupertino system-pane language.
+   Every spacing, radius, and color value used anywhere in the app comes
+   from this file. No component may write a raw pixel/rgba value outside
+   these variables -- that's the "consistent gaps/margins/paddings" rule. */
+/* Tailwind utility aliases: new UI code should reach for Tailwind classes
+   instead of hand-written CSS. Tailwind's default spacing scale (p-1 = 4px,
+   p-2 = 8px, ...) already matches --space-* below exactly. Colors are
+   deliberately NOT registered here: Tailwind's @theme resolves its entries
+   statically at build time, which breaks the moment one points at a token
+   that is itself switched at runtime by :root[data-theme] (confirmed: it
+   fails the whole build with "Invalid custom property, expected a value").
+   Reach for them with Tailwind's arbitrary-value syntax instead --
+   bg-[var(--accent)], text-[var(--label-secondary)] -- which stays a live
+   var() reference and flips correctly with the theme attribute. Only
+   genuinely static values (unaffected by theme) belong in @theme. */
+@theme {
+  --radius-panel: 18px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+:root {
+  /* Tooltip stays a dark chip in both themes, so its text is a fixed
+     light color rather than the theme-flipped --label-primary. */
+  --tooltip-text: rgba(255, 255, 255, 0.92);
+
+  /* Spacing scale: the only margin/padding/gap values used anywhere. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+
+  /* Corner radii -- "continuous" macOS feel: panels large, controls smaller. */
+  --radius-panel: 18px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SF Mono", "Cascadia Code", "Consolas", monospace;
+  --text-title: 20px;
+  --text-heading: 15px;
+  --text-body: 13.5px;
+  --text-caption: 12px;
+  --text-micro: 10.5px;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-med: 240ms;
+  --dur-slow: 420ms;
+}
+
+/* ---- Dark (default) ---- */
+:root,
+:root[data-theme="dark"] {
+  /* Tells Chromium to render native widgets (the <select> popup list, in
+     particular) in dark style -- without this, the popup's own text color
+     inherits our light label color onto the browser's default WHITE popup
+     background, i.e. white-on-white. */
+  color-scheme: dark;
+  /* Semi-transparent, not opaque hex: the window itself is a translucent
+     OS surface now (see windows_backdrop.py) -- an opaque fill here would
+     paint over that and defeat it. The alpha gap is what the real desktop
+     / Windows Acrylic blur shows through. */
+  --bg-base-1: rgba(14, 16, 22, 0.82);
+  --bg-base-2: rgba(23, 26, 35, 0.82);
+  --bg-wash-a: rgba(94, 110, 255, 0.26);
+  --bg-wash-b: rgba(255, 90, 160, 0.15);
+  --bg-wash-c: rgba(53, 208, 180, 0.08);
+
+  --glass-fill: rgba(255, 255, 255, 0.055);
+  --glass-fill-raised: rgba(255, 255, 255, 0.085);
+  --glass-fill-hover: rgba(255, 255, 255, 0.11);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-strong: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  /* Dropdown/tooltip popovers sit over arbitrary page content (not just one
+     card), so they need a more solid fill than the regular glass surfaces --
+     readability over translucency for floating overlay text. */
+  --dropdown-panel-bg: rgb(28, 31, 42);
+  --tooltip-bg: rgba(16, 17, 23, 0.98);
+
+  --label-primary: rgba(255, 255, 255, 0.94);
+  --label-secondary: rgba(255, 255, 255, 0.62);
+  --label-tertiary: rgba(255, 255, 255, 0.38);
+  --label-quaternary: rgba(255, 255, 255, 0.22);
+
+  --accent: #6e7bff;
+  --accent-strong: #8891ff;
+  --accent-wash: rgba(110, 123, 255, 0.18);
+  --accent-ink: #ffffff;
+
+  --success: #35d08c;
+  --success-wash: rgba(53, 208, 140, 0.16);
+  --danger: #ff6b6b;
+  --danger-wash: rgba(255, 107, 107, 0.14);
+  --warning: #ffb454;
+
+  --shadow-panel: 0 20px 60px -20px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --shadow-card: 0 10px 30px -14px rgba(0, 0, 0, 0.55);
+  --shadow-raised: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Light ---- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-base-1: rgba(238, 240, 244, 0.82);
+  --bg-base-2: rgba(226, 229, 236, 0.82);
+  --bg-wash-a: rgba(94, 110, 255, 0.18);
+  --bg-wash-b: rgba(255, 90, 160, 0.11);
+  --bg-wash-c: rgba(31, 154, 99, 0.06);
+
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-fill-raised: rgba(255, 255, 255, 0.72);
+  --glass-fill-hover: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(20, 20, 30, 0.08);
+  --glass-border-strong: rgba(20, 20, 30, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --dropdown-panel-bg: rgb(246, 247, 250);
+  /* Tooltips stay a dark chip in both themes (same as native OS tooltips) --
+     simplest way to guarantee contrast against whatever they float over. */
+  --tooltip-bg: rgba(16, 17, 23, 0.98);
+
+  --label-primary: rgba(20, 20, 30, 0.92);
+  --label-secondary: rgba(20, 20, 30, 0.62);
+  --label-tertiary: rgba(20, 20, 30, 0.4);
+  --label-quaternary: rgba(20, 20, 30, 0.24);
+
+  --accent: #4a56e8;
+  --accent-strong: #5c67f0;
+  --accent-wash: rgba(74, 86, 232, 0.12);
+  --accent-ink: #ffffff;
+
+  --success: #1f9a63;
+  --success-wash: rgba(31, 154, 99, 0.12);
+  --danger: #e5484d;
+  --danger-wash: rgba(229, 72, 77, 0.1);
+  --warning: #c17a1f;
+
+  --shadow-panel: 0 20px 50px -24px rgba(30, 30, 50, 0.25), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --shadow-card: 0 10px 24px -16px rgba(30, 30, 50, 0.2);
+  --shadow-raised: 0 16px 34px -18px rgba(30, 30, 50, 0.28);
+}

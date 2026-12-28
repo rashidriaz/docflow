@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>DocFlow</title>
+  </head>
+  <body>
+    <!--
+      THESIS: a document-conversion tool as honest instrument, not a cheerful
+      SaaS dashboard -- it tells you exactly what the machine is doing (which
+      pages, which worker) instead of a smooth fake spinner.
+      OWN-WORLD: macOS Cupertino system-pane language -- near-black ground,
+      layered translucent glass cards (blur+saturate), one blue-violet accent,
+      opacity-based label hierarchy (primary/secondary/tertiary), grouped
+      inset sections each with one responsibility, continuous 14-18px corners,
+      SF/system font stack.
+      STORY: user drops files, sees them listed with real status, hits
+      Convert, watches real per-batch/worker progress, opens the result.
+      FIRST VIEWPORT: header (wordmark + theme/settings) -> compact
+      destination strip -> dominant file-intake card (dropzone + list) ->
+      sticky glass action bar with live progress text and Convert.
+      FORM: user-pinned direction (rich dark glass, Cupertino-inspired,
+      consistent spacing, grouped-by-responsibility sections) -- pinned
+      directions beat the roll (new-work.md step 4); concept-seed skipped.
+      FINISH: unreviewed and undocumented is unfinished; this build ends
+      with the finish review, the verdict, and DESIGN.md.
+    -->
+    <!-- Qt's own bundled WebChannel transport -- see src/bridge.ts. Loaded as
+         a plain global script since it's not published on npm. -->
+    <script src="./qwebchannel.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
