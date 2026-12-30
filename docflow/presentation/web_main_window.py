@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -13,7 +14,10 @@ from docflow.features.settings.use_case import LoadSettingsUseCase, SaveSettings
 from docflow.presentation.app_icon import build_app_icon
 from docflow.presentation.web_bridge import Bridge
 
-_UI_INDEX = Path(__file__).parent.parent.parent / "docflow" / "ui" / "dist" / "index.html"
+if getattr(sys, "frozen", False):
+    _UI_INDEX = Path(sys._MEIPASS) / "docflow" / "ui" / "dist" / "index.html"  # type: ignore[attr-defined]
+else:
+    _UI_INDEX = Path(__file__).parent.parent.parent / "docflow" / "ui" / "dist" / "index.html"
 
 
 class MainWindow(QMainWindow):

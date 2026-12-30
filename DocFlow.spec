@@ -30,6 +30,11 @@ a = Analysis(
     datas=[
         ('vendor/tesseract', 'tesseract'),
         ('resources', 'resources'),
+        # The React frontend web_main_window.py loads via QWebEngineView --
+        # this spec predates it and never bundled it, which is the actual
+        # reason past builds either crashed or showed the "UI build missing"
+        # fallback page.
+        ('docflow/ui/dist', 'docflow/ui/dist'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\models', 'magika/models'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\magika\config', 'magika/config'),
         (r'C:\Users\rashid.riaz\AppData\Local\Programs\Python\Python312\Lib\site-packages\docling_parse\pdf_resources', 'docling_parse/pdf_resources'),

@@ -2,13 +2,17 @@
 taskbar, Alt-Tab, and title bar all get crisp icons at every size Windows
 asks for instead of one blurry rasterization of the vector source.
 """
+import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 
-_LOGO_PATH = Path(__file__).parent.parent.parent / "resources" / "logo.svg"
+if getattr(sys, "frozen", False):
+    _LOGO_PATH = Path(sys._MEIPASS) / "resources" / "logo.svg"  # type: ignore[attr-defined]
+else:
+    _LOGO_PATH = Path(__file__).parent.parent.parent / "resources" / "logo.svg"
 
 
 def build_app_icon() -> QIcon:
